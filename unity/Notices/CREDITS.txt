@@ -47,6 +47,22 @@ unity/Tools/HillHeights and the Architecture studies.
 https://opendata.geoportalpraha.cz/maps/7e6316e95cfe4f36ae06bbfb687bf34b
 https://creativecommons.org/licenses/by/4.0/
 
+Datový podklad © IPR Praha. Six Pod Závěrkou lamp-post positions were read by
+eye from the IPR Praha leaf-off orthophoto flown in March 2025, CC BY. The
+images are not in the repository; the pixel readings are in
+unity/Tools/Smichov/HillFurniture/observed.json. The 17 mapped street lamps,
+three recycling points, the Pod Děvínem bus stops and the stop bearings in
+HillFurniture/evidence.json are © OpenStreetMap contributors, ODbL 1.0.
+
+Datový podklad © IPR Praha. The positions and crown sizes of 256 dark
+evergreen crowns near Pod Závěrkou and Na Konvářce were read from the
+leaf-off orthophoto flown in March 2025, CC BY. The images are not in the
+repository. The outlines of scrub and woodland within 150 m of the two
+streets are © OpenStreetMap contributors, ODbL 1.0. The species and heights
+of the planted trees are original design. See unity/Tools/Smichov/TreeSurround.
+https://opendata.geoportalpraha.cz/datasets/58f81453af4143b8be33d7dbab9dd387
+https://creativecommons.org/licenses/by/4.0/
+
 Datový podklad © IPR Praha. The far skyline beyond the outer blocks
 uses roof faces from IPR Praha Budovy 3D (sheets Prah 7-1, 7-2, 7-3,
 8-1, 8-2 and 8-3, model months August 2009 to March 2020), CC BY 4.0,
@@ -79,6 +95,13 @@ https://gs-pub.praha.eu/imgs/rest/services/ort/mimovegetacni_letecke_snimkovani/
 https://opendata.geoportalpraha.cz/datasets/58f81453af4143b8be33d7dbab9dd387
 https://creativecommons.org/licenses/by/4.0/
 
+Tram and glass sounds: Joseph Sardin and Axeline T., BigSoundBank.com, CC0
+(public domain, licence read on each page on 2026-12-19). The clips are
+mono-mixed and cut; the Paris trams are not Prague trams. The tram bell,
+sparrows and roof rain are synthesised in the game. Sources per file:
+unity/Tools/Soundscape/CityClips/SOURCE.md
+https://bigsoundbank.com/
+
 Surrounding terrain uses NASA/NGA Shuttle Radar Topography Mission data, collected
 in February 2000 and distributed by USGS. The climb is an estimate.
 https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm
@@ -110,3 +133,22 @@ The GT, generated building details, vehicle designs, pedestrians and
 sounds are fictional. Road widths, access, platform arrangements, travel
 directions and timetables may differ from the real city. For game use
 only. Do not rely on this environment for navigation.
+
+Street walls on Pod Závěrkou and Na Konvářce (Konvarce/walls.py). The
+line of the retaining wall is OSM way 542664297, © OpenStreetMap
+contributors, ODbL 1.0. Wall types and their sides of the street were read
+from the March 2025 orthophoto, Datový podklad © IPR Praha, CC BY, and from
+two Wikimedia Commons photographs by Jiří Sedláček (2022, CC BY-SA 4.0):
+"East view 2 of Pod Závěrkou street in Smíchov, Prague" and "South view of
+Na Konvářce street in Smíchov, Prague". No image is reproduced; the walls
+are original artwork, heights and finishes by design.
+https://www.openstreetmap.org/way/542664297
+https://opendata.geoportalpraha.cz/
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Corner shop and parcel locker positions on Pod Kesnerkou / K Závěrce
+(Tools/Smichov/CornerShops). The positions are OpenStreetMap nodes
+6066759121, 6066758524, 10293591482 and 11728377393, © OpenStreetMap
+contributors, ODbL 1.0. Fascia text is generic or the OSM name; no shop
+or carrier logo is used. Shopfront looks are original artwork by design.
+https://www.openstreetmap.org/copyright

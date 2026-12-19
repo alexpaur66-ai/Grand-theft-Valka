@@ -10,7 +10,7 @@ Eleven independent drives add light traffic on side streets, the divided roads n
 | Dobříšská | Estate | 461 m | North on the east carriageway |
 | Kroupova | Delivery van | 159 m | Past the parked pair, stopping beyond the turn into K Závěrce |
 | Kováků | Hatchback | 233 m | North, turning east towards the Ostrovského junction |
-| Ostrovského at Na Knížecí | City saloon | 352 m | East along the station, then right onto Nádražní and right onto Za Ženskými domovy |
+| Ostrovského at Na Knížecí | Saloon | 352 m | East along the station, then right onto Nádražní and right onto Za Ženskými domovy |
 | Na Konvářce after Pod Děvínem | Crossover | 193 m | South past the junction, finishing beyond the GT recovery line |
 | Radlická towards Anděl | Delivery van | 165 m | North on the tram side of the route, stopping short of the parked pair before Plzeňská |
 | Křížová downhill | Saloon | 348 m | North on the two-way section from beyond the Na Konvářce turn, stopping behind a parked car |
@@ -20,7 +20,7 @@ The pedestrian part of Plzeňská stays clear. The GT remains free to leave the 
 
 ## Direction evidence for the two extensions
 
-The [station extract](../Smichov/data/terminal.json) and the [named OSM ways](../Smichov/data/SOURCES.md) agree on the order of the one-way sections. The city saloon follows Ostrovského east (ways 97540687, 1037205044 and 94838187) and takes link 204833418. It heads south on Nádražní (39548686 and 231190930), then west on Za Ženskými domovy. Only the short section without a one-way tag (183414342) runs against way order. The car follows the one-way section 464938188 past the marked crossing, leaving space at the western junction.
+The [station extract](../Smichov/data/terminal.json) and the [named OSM ways](../Smichov/data/SOURCES.md) agree on the order of the one-way sections. The saloon follows Ostrovského east (ways 97540687, 1037205044 and 94838187) and takes link 204833418. It heads south on Nádražní (39548686 and 231190930), then west on Za Ženskými domovy. Only the short section without a one-way tag (183414342) runs against way order. The car follows the one-way section 464938188 past the marked crossing, leaving space at the western junction.
 
 The crossover follows way 36146454 south from just past the Pod Děvínem turn. This continues the direction of the preceding one-way section (1475113265). The spur itself has no one-way tag in the extract. Both extracts come from OpenStreetMap. Way order is a direction clue, and missing tags leave actual permissions uncertain.
 
@@ -43,6 +43,8 @@ Mapped sources, read from the OpenStreetMap API on 17 December 2026 (© OpenStre
 | Křížová uphill | Following, never within 30 m | Head-on on 14 of 16, closest 0.39 m with the car slowed to 4.3 m/s |
 
 Closest values are lower bounds from the separating axes of the two boxes. A car only departs out of sight, so a GT travelling in the same direction meets it only by catching up. The route check's full autopilot drive from Anděl to Pod Děvínem now passes a moving car with at least 0.28 m (dry) and 0.39 m (rain) projected clearance. It previously met no car closer than 8.25 m on the gold line. In Unity, check the mirrors and the view from the cabin when passing on Křížová. The boxes do not include mirrors.
+
+Three rare local cars (the Na Konvářce climb and two on Pod Závěrkou) run as a separate small system, [`HillInflow`](../HillInflow/README.md). They are not part of `Lanes.csv`, so the eleven lanes, their sound voices and this README's tables are unchanged.
 
 ## Rebuild and verify
 

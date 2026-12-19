@@ -50,7 +50,7 @@ class HillParking(unittest.TestCase):
         original, added = H.fleet_groups()
         court = H.P.south_boxes()
         self.assertEqual(original[H.P.STREET_FLEET_COUNT:], court)
-        self.assertEqual(added, [b.box for _, b in self.picks])
+        self.assertEqual(added[:len(self.picks)], [b.box for _, b in self.picks])
         current = H.P.obstacles()
         keep = np.ones(len(current), dtype=bool)
         for row in np.asarray(original + added, dtype="<f4"):

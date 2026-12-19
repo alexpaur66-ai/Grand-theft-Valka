@@ -1,0 +1,74 @@
+diff --git a/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs b/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs
+index 25d9a9c..f40ce9f 100644
+--- a/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs
++++ b/unity/Assets/PragueDrive/Crowd/StreetCrowd.cs
+@@ -130,6 +130,7 @@ namespace PragueDrive
+             street.Conversations(x, z, rightX, rightZ);
+         readonly Stride pose = new Stride();
+         readonly PavementGait gait;
++        readonly RagdollCrowd ragdolls;
+         readonly CrowdAttention attention;
+         readonly CrowdAttention.Subject[] subjects;
+         readonly Transform root;
+@@ -147,6 +148,9 @@ namespace PragueDrive
+         /// crowd reacts over simulated seconds and holds still while paused.</summary>
+         internal float Rain { get; set; }
+         internal bool Knockdowns { get => street.Knockdowns; set => street.Knockdowns = value; }
++        /// <summary>Knocked-down people fall and get up as active ragdolls.
++        /// Off draws the rigid topple. On by default.</summary>
++        internal bool Ragdolls { get => ragdolls.On; set => ragdolls.On = value; }
+         // Two companion tiers, switched live: surveyed rows only, or about 27% or 55% more people.
+         internal const int CompanionTiers = 2;
+         internal int Density { get => street.Density; set => street.Density = value; }
+@@ -237,6 +241,7 @@ namespace PragueDrive
+             street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text, returnTrack.text,
+                 companionTiers: CompanionTiers, streetPeople: streetPeople);
+             gait = new PavementGait(street.Residents.Length);
++            ragdolls = new RagdollCrowd(street.Residents.Length);
+             attention = new CrowdAttention(street.Residents.Length, sight);
+             subjects = new CrowdAttention.Subject[street.Residents.Length];
+             rigs = new Rig[street.Residents.Length];
+@@ -417,6 +422,7 @@ namespace PragueDrive
+             street.Reset(car);
+             waiting?.Reset(car);
+             gait.Reset();
++            ragdolls.Clear();
+             attention.Reset();
+             Wetness = Mathf.Clamp01(Rain);
+             Draw(0, captureReplay: true);
+@@ -466,27 +472,29 @@ namespace PragueDrive
+                 if (!person.Visible)
+                 {
+                     gait.Forget(i);
++                    ragdolls.Forget(i);
+                     continue;
+                 }
+                 float umbrella = person.Knocked ? 0 : Umbrellas.Deploy(person, Wetness);
+                 pose.Solve(street, person, Umbrellas.Arm(umbrella), Umbrellas.Open(umbrella));
+-                if (person.Knocked)
+-                {
+-                    gait.Forget(i);
+-                    pose.Topple(person);
+-                }
++                // A knocked resident falls as a ragdoll and, after a get-up,
++                // blends back into the walk. Apply also topples pose as before,
++                // so the contact shadow and the replay keep the rigid fall.
++                if (person.Knocked) gait.Forget(i);
+                 else
+                 {
+                     gait.Apply(pose, street, i, dt);
+                     attention.Apply(pose, i);
+                 }
++                bool limp = ragdolls.Apply(i, person, pose, street.Ground, dt);
+                 // The mat stands in for a contact shadow under a sleeper.
+                 if (!person.Sleeping) patches.Add(pose, street, person);
+                 var rig = rigs[n] ??= new Rig(root, cloth, fabric);
+                 rig.Wear(person.Rough ? worn : cloth);
+                 int style = 2*Umbrellas.Palette(person) + (person.Batch & 1);
+                 if (captureReplay) StreetLifeCapture.Stage(replayTape, i, person, pose, style);
+-                rig.Present(pose, wardrobe[person.Batch], frames[style], canopies[style]);
++                if (limp) rig.Present(ragdolls.Frame, wardrobe[person.Batch], frames[style], canopies[style]);
++                else rig.Present(pose, wardrobe[person.Batch], frames[style], canopies[style]);
+                 n++;
+             }
+             for (int i=n; i<used; i++) rigs[i].Hide();

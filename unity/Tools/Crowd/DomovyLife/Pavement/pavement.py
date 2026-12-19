@@ -29,6 +29,7 @@ PROMENADES = routes.RES.parents[0] / 'Crowd' / 'Promenades.csv'
 BENCHES = routes.RES / 'Benches.csv'          # player seats, kept clear
 LOCKER = (-124.655, -362.266)                 # #313 parcel locker 0, OSM 17604257958785
 NODE_OCCUPIED = 13994533907                   # Radlická bench with the shipped seated row (routes.py seated())
+BASE_ROWS = 221                               # 213 original, 3 Ženské domovy and 5 hill rows
 PHASES = (None, .23, .78)
 OPEN = 20                                     # degrees each speaker opens towards the bench (design)
 # Standing pair, metres in the bench frame (forward = facing, right).
@@ -58,6 +59,14 @@ def build():
     shipped = list(csv.reader(io.StringIO(PROMENADES.read_text())))
     header, rows = shipped[0], shipped[1:]
     assert ','.join(header) == routes.HEADER
+    # The pair is installed after the first 221 rows. Place and check it against
+    # the table without it, as before installation, and require the installed
+    # tail to be exactly rows.csv.
+    if len(rows) > BASE_ROWS:
+        tail = (HERE / 'rows.csv').read_text().splitlines()[1:]
+        assert [','.join(r) for r in rows[BASE_ROWS:]] == tail, 'installed bench pair differs from rows.csv'
+        rows = rows[:BASE_ROWS]
+    assert len(rows) == BASE_ROWS
     # The listener is the shipped seated resident on the southern Radlická bench.
     listener = [i for i, r in enumerate(rows) if r[1] == '4' and r[6] == '-126.523']
     assert len(listener) == 1

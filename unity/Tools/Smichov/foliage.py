@@ -21,6 +21,19 @@ from street import tiles, triangles
 GRATE_HEIGHT = .012
 HILL_CROWN_STATIONS = 2068., 2430.
 HILL_CROWN_DISTANCE = 95.
+SURROUND = DATA / 'trees-surround.json'
+# Evergreen forms from the surround pass. Spruce is the original narrow form.
+EVERGREEN = ('spruce', 'pine', 'cedar')
+STREET_REACH = 150.
+# New trunks closer to the driven route than this are drawn but add no collision box, so the
+# hill-frontage, gate and garden layers that are fitted to the existing boxes stay valid.
+SOFT_REACH = 80.
+# SouthGardens/context.py AREA. Its garden packs forbid foreign geometry, so the surround pass leaves
+# this box (plus a margin for crowns) as it was.
+RESERVED = (-45., -2135., 65., -1976.)
+RESERVED_MARGIN = 10.
+# Raised from 450,000 for the surround planting (design notes list before and after).
+BUDGET = 485000
 
 
 @dataclass
@@ -40,6 +53,7 @@ class Plant:
     slope_x: float = 0
     slope_z: float = 0
     grate: tuple | None = None
+    solid: bool = True
 
 
 class TreeGrid:
@@ -70,7 +84,219 @@ DENSITIES = {
 }
 
 
-def siting():
+def surround_planting(plants, grid, safe, structures, walls, path, no_fill, valid, blocked):
+    """Greenery for Pod Závěrkou and Na Konvářce, from data/trees-surround.json.
+
+    Runs after every seeded pass with its own random sequence, so no earlier
+    plant moves. Four things happen, all labelled in the zone name:
+      evergreen  dark crowns seen in the leaf-off March 2025 orthophoto. Position and crown
+                 size are observed. The form (spruce, pine, cedar) and the height are design.
+      garden     existing generated trees within 45 m of either street turn into pine, cedar
+                 or spruce in the proportions the photos suggest (design, no positions seen).
+      edge       trees inside OSM scrub, wood and forest polygons within 150 m of the streets
+                 that the land-cover pass did not seed (outside its 140 m corridor or
+                 mapped with a different outline). Species by design.
+      birch      one weeping birch beside Na Konvářce 20, placed by design.
+    """
+    data = json.loads(SURROUND.read_text(encoding='utf-8'))
+    ways = {k: sh.LineString(v) for k, v in data['streets'].items()}
+    streets = sh.union_all(list(ways.values()))
+    sh.prepare(streets)
+    rng = random.Random(220819)
+    boxes = []
+    for fixed in ('garden-collisions', 'fixture-collisions'):
+        for x, z, w, d, yaw in layer(fixed):
+            sn, cs = sin(yaw*pi/180), cos(yaw*pi/180)
+            boxes.append(sh.Polygon([(x+i*cs+j*sn, z-i*sn+j*cs) for i, j in [(-w,-d),(w,-d),(w,d),(-w,d)]]))
+    solids = sh.union_all(boxes).buffer(.55, quad_segs=2)
+    sh.prepare(solids)
+    # Keep clear of the Na Konvářce gate, its garden path and sight lines (HillGates).
+    from Konvarce.layer import rectangles
+    gate = json.loads((Path(__file__).parent / 'HillGates/cluster.json').read_text(encoding='utf-8'))
+    gate_zone = sh.union(sh.union_all(rectangles(gate['solid'])),
+                         sh.LineString(gate['garden_path_xz'])).convex_hull.buffer(7.)
+    hold = sh.union(sh.box(*RESERVED).buffer(RESERVED_MARGIN), gate_zone)
+    clear = sh.union(path.buffer(4.9), hold)
+    sh.prepare(clear)
+    clear_reserved = hold
+    sh.prepare(clear_reserved)
+
+    def free(x, z):
+        # Stay 4.9 m from the route line, like the seeded trees (4.77 m minimum).
+        return (safe(x, z) and not sh.intersects_xy(solids, x, z)
+                and not sh.intersects_xy(clear, x, z))
+
+    def route_gap(p):
+        return path.distance(sh.Point(p.x, p.z))
+
+    def wall_gap(x, z):
+        point = sh.Point(x, z)
+        return structures[walls.nearest(point)].distance(point)
+
+    def reshape(p, species, crown, wall, tall=None):
+        """Size an evergreen from its crown radius `crown` (m)."""
+        if species == 'pine':
+            height, width = tall or min(17., max(9., crown*4.4)), crown*.85
+        elif species == 'cedar':
+            height, width = tall or min(15., max(8., crown*3.4)), crown*.92
+        else:
+            height, width = tall or min(13., max(6., crown*3.6)), crown*.80
+        width = min(width, .82*wall, 5.25)
+        height = max(min(height, width*7.5), 4.2)
+        p.species, p.height, p.width = species, float(height), float(width)
+        # Full detail stays with the driven route. Near either street a
+        # medium crown is enough, which keeps the triangle budget in check.
+        route = path.distance(sh.Point(p.x, p.z))
+        p.distance = float(route)
+        p.tier = 2 if route < 12 else 1 if route < 53 or streets.distance(sh.Point(p.x, p.z)) < 22 else 0
+        if species == 'spruce' and crown < 2.1 and p.tier == 2:
+            p.tier = 1
+
+    def evergreen_for(crown):
+        pick = rng.random()
+        if crown < 2.0:
+            return 'spruce'
+        if crown < 3.0:
+            return 'pine' if pick < .75 else 'spruce'
+        return 'cedar' if pick < .5 else 'pine'
+
+    # 1. Observed crowns. Convert a generated tree already under the crown,
+    # otherwise plant a new one on the nearest free spot.
+    trees = [p for p in plants if p.radius and p.zone != 'mapped']
+    tree_points = sh.points([(p.x, p.z) for p in trees])
+    index = sh.STRtree(tree_points)
+    converted, added, dropped = 0, 0, 0
+    taken = set()
+    for crown in sorted(data['crowns'], key=lambda c: -c['radius']):
+        radius = min(crown['radius'], 4.)
+        x, z = crown['east'], crown['north']
+        species = evergreen_for(radius)
+        if sh.intersects_xy(clear_reserved, x, z):
+            dropped += 1
+            continue
+        near = [i for i in index.query(sh.Point(x, z).buffer(2.4)) if i not in taken]
+        if near:
+            i = min(near, key=lambda i: hypot(trees[i].x-x, trees[i].z-z))
+            taken.add(i)
+            p = trees[i]
+            reshape(p, species, radius, wall_gap(p.x, p.z))
+            p.zone = 'evergreen'
+            converted += 1
+            continue
+        for n in range(11):
+            dx, dz = (0., 0.) if n == 0 else (.25*n*cos(tau*n*.382), .25*n*sin(tau*n*.382))
+            if free(x+dx, z+dz) and grid.place(x+dx, z+dz, max(2.8, 1.3*radius)):
+                break
+        else:
+            dropped += 1
+            continue
+        x, z = x+dx, z+dz
+        p = Plant(float(x), float(z), 0., float(path.project(sh.Point(x, z))), 'spruce',
+                  'evergreen', 6., 1., min(.30, max(.12, radius*.09)), 0, rng.getrandbits(32))
+        reshape(p, species, radius, wall_gap(x, z))
+        p.radius = min(.30, max(.12, p.height*rng.uniform(.016, .024)))
+        p.solid = route_gap(p) >= SOFT_REACH
+        plants.append(p)
+        added += 1
+
+    # 2. Gardens near the streets lean to conifers. Heights and widths
+    # follow the shared tree rules, the trunk and its collision box stay.
+    mixed = 0
+    for p in trees:
+        if p.zone in ('evergreen', 'mapped'):
+            continue
+        d = streets.distance(sh.Point(p.x, p.z))
+        if d > 45 or p.species in ('pine', 'cedar') or sh.intersects_xy(clear_reserved, p.x, p.z):
+            continue
+        pick = rng.random()
+        if p.species == 'spruce':
+            species = 'cedar' if pick < .30 else 'pine' if pick < .70 else 'spruce'
+        else:
+            species = 'pine' if pick < .13 else 'cedar' if pick < .19 else 'spruce' if pick < .28 else None
+        if species and species != p.species:
+            crown = max(p.width, 1.6) / (.85 if species == 'pine' else .92 if species == 'cedar' else .80)
+            reshape(p, species, min(crown, 3.6), wall_gap(p.x, p.z))
+            p.zone = 'garden'
+            mixed += 1
+
+    # 3. Scrub and woodland past the seeded corridor.
+    shape = sh.union_all([sh.Polygon(a['outline']) for a in data['areas']
+                          if a['kind'] != 'forest' or a['id'] != '25540210'])
+    shape = sh.intersection_all([shape, streets.buffer(STREET_REACH), valid])
+    shape = shape.difference(no_fill)
+    sh.prepare(shape)
+    extra = {'scrub': 0, 'wood': 0, 'forest': 0}
+    kinds = {}
+    for a in data['areas']:
+        kinds.update({a['id']: a['kind']})
+    pieces = {a['id']: sh.Polygon(a['outline']).buffer(0) for a in data['areas']}
+    xmin, zmin, xmax, zmax = shape.bounds
+    pts = np.random.default_rng(7720).uniform([xmin, zmin], [xmax, zmax],
+                                              (int((xmax-xmin)*(zmax-zmin)/14), 2))
+    inside = sh.contains_xy(shape, pts[:, 0], pts[:, 1])
+    for x, z in pts[inside]:
+        kind = next((kinds[i] for i, g in pieces.items() if sh.contains_xy(g, x, z)), None)
+        if kind is None:
+            continue
+        wood = kind in ('wood', 'forest')
+        # Same candidate rates as the land-cover pass for forest. Scrub is
+        # denser here than its generic setting because the slopes are overgrown.
+        if rng.random() > (1/32. if wood else 1/62.) * 14.:
+            continue
+        spacing = 4.1 if wood else 4.6
+        if not (free(x, z) and grid.place(x, z, spacing)):
+            continue
+        chance = rng.random()
+        needle = .22 if wood else .26
+        species = 'spruce' if chance < needle*.62 else 'pine' if chance < needle else 'acacia' if chance < .53 else 'linden'
+        height = rng.uniform(9.4, 17.8) if wood else rng.uniform(5.2, 10.2)
+        wall = wall_gap(x, z)
+        width = height*(rng.uniform(.14, .21) if species == 'spruce' else rng.uniform(.16, .24) if species == 'pine'
+                        else rng.uniform(.246, .355))
+        if species in EVERGREEN:
+            height *= 1.14
+        width = min(width, .82*wall, 5.25)
+        height = min(height, width*(7.5 if species in EVERGREEN else 4.7))
+        if height < 4.2:
+            continue
+        radius = min(.30, max(.096, height*rng.uniform(.014, .022)))
+        distance = float(path.distance(sh.Point(x, z)))
+        plants.append(Plant(float(x), float(z), distance, float(path.project(sh.Point(x, z))), species,
+                            'edge-'+kind, float(height), float(width), radius, 0, rng.getrandbits(32),
+                            solid=distance >= SOFT_REACH))
+        extra[kind] += 1
+
+    # 4. One weeping birch beside Na Konvářce 20, on the side away from the street.
+    birch = 0
+    for anchor in data['anchors']:
+        origin = sh.Point(anchor['east'], anchor['north'])
+        house = structures[walls.nearest(origin)]
+        best = None
+        for gap in (3.2, 4.0, 5.0):
+            ring = house.buffer(gap, quad_segs=8).exterior
+            for n in range(120):
+                x, z = sh.get_coordinates(ring.interpolate(n/120, normalized=True))[0]
+                point = sh.Point(x, z)
+                if not free(x, z):
+                    continue
+                # Away from the street, where the garden is.
+                score = streets.distance(point) - gap
+                if best is None or score > best[0]:
+                    best = score, x, z
+        if best and grid.place(best[1], best[2], 3.6):
+            _, x, z = best
+            p = Plant(float(x), float(z), float(path.distance(sh.Point(x, z))),
+                      float(path.project(sh.Point(x, z))), 'birch', 'birch', 8.4, 3.0, .12, 2, rng.getrandbits(32))
+            p.tier = 2
+            p.solid = route_gap(p) >= SOFT_REACH
+            plants.append(p)
+            birch += 1
+    print(f'Surround planting: {converted} observed crowns on existing trees, {added} new, '
+          f'{dropped} not placeable; {mixed} garden trees re-formed; edge trees {extra}; weeping birch {birch}',
+          flush=True)
+
+
+def siting(surround=True):
     # Keep the original corridor inputs to the seeded planting sequence.
     # The terminal and southern extension have their own planting pass.
     layers = make_layers(include_extensions=False)
@@ -211,6 +437,8 @@ def siting():
     solids = json.loads(gate.read_text(encoding='utf-8'))['solid']
     frontage = sh.union_all(rectangles(solids)).convex_hull.buffer(.06)
     plants = [p for p in plants if p.radius or not sh.intersects_xy(frontage, p.x, p.z)]
+    if surround:
+        surround_planting(plants, grid, safe, structures, walls, path, no_fill, valid, blocked)
     ground_roots(plants, make_layers(), path)
     if sum(p.zone == 'mapped' for p in plants) != len(moves):
         raise ValueError('Mapped point lost')
@@ -395,7 +623,7 @@ def surface_samples(points, xz, heights=None):
 
 def trunk_boxes(plants):
     trunks = [[round(p.x, 3), round(p.z, 3), round(p.radius, 4), round(p.radius, 4), 0]
-              for p in plants if p.radius]
+              for p in plants if p.radius and p.solid]
     x, z, w, d, _ = np.asarray(trunks).T
     boxes = sh.box(x-w, z-d, x+w, z+d)
     layers = make_layers()
@@ -976,12 +1204,26 @@ class Tree:
         # Hues are multipliers on the leaf pigments in the sRGB atlas.
         palette = [(245,231,189), (230,240,229), (209,225,222), (254,215,165),
                    (193,239,230), (225,227,245), (250,245,209)]
+        if plant.species == 'cedar':
+            # Blue-grey needles. The tint multiplies the same green bough cells.
+            palette = [(196,222,232), (186,214,226), (205,226,230)]
+        elif plant.species == 'pine':
+            palette = [(245,231,189), (250,240,200), (232,236,196)]
+        elif plant.species == 'birch':
+            palette = [(250,245,209), (240,248,214)]
+            self.bark = shade((250,248,244),r.uniform(1.04,1.18))
         self.tint = shade(r.choice(palette[:3] if plant.species == 'spruce' else palette),
                           r.uniform(.82,1.08))
         if plant.species == 'shrub':
             self.shrub()
         elif plant.species == 'spruce':
             self.conifer()
+        elif plant.species == 'cedar':
+            self.conifer(layered=True)
+        elif plant.species == 'pine':
+            self.pine()
+        elif plant.species == 'birch':
+            self.weeping()
         else:
             self.broadleaf()
 
@@ -1144,18 +1386,22 @@ class Tree:
             spray(self.leaves,tile+r.randrange(2),stem,shoot,width,twist+i*1.21,
                   shade(tint,r.uniform(.88,1.05)),True)
 
-    def conifer(self):
+    def conifer(self, layered=False):
+        """Spruce tiers. With `layered` the boughs spread nearly level in broad
+        decks with a slight lift at the tips, as on a cedar."""
         r, w, h, tier = self.r, self.width, self.height, self.tier
-        fork = max(.63,h*r.uniform(.12,.19))
+        fork = max(.63,h*r.uniform(.12,.19)) if not layered else max(.9,h*r.uniform(.06,.11))
         stem = self.trunk(.957*h, fork)
         if not tier:
             base = stem(fork*.44)
-            self.fan(10,base,add(stem(h),base,-1),2.10*w,3,self.start,self.tint,False)
+            self.fan(10,base,add(stem(h),base,-1),(2.55 if layered else 2.10)*w,3,self.start,self.tint,False)
             return
 
         # Full-height crossed cards leave a straight vertical seam against
         # the sky. Grow each irregular tier of branches from the stem instead.
         levels, count = (11,5) if tier==2 else (7,4)
+        if layered:
+            levels, count = (7,5) if tier==2 else (5,5)
         for i in range(levels):
             for j in range(count):
                 t = (i+r.uniform(-.41,.41))/levels
@@ -1164,6 +1410,9 @@ class Tree:
                 span = w*r.uniform(.90,1.26)*(1.-.71*t)
                 ray = direction(theta)
                 tilt = r.uniform(-.34,-.08)+.34*t
+                if layered:
+                    span = w*r.uniform(1.0,1.45)*(1.-.52*t)
+                    tilt = r.uniform(-.16,.10)+.16*t
                 reach = add(scale(ray,span),UP,span*tilt)
                 if tier==2 or i < 2:
                     b = add(a,reach,.78)
@@ -1186,6 +1435,63 @@ class Tree:
             base = stem(.83*h)
             tip = add(stem(h),direction(self.start+1.57*j),w*r.uniform(.031,.18))
             spray(self.leaves,8+r.randrange(2),base,add(tip,base,-1),.43*w,j*1.20,self.tint,True)
+
+    def pine(self):
+        """Scots-pine habit: a long bare stem, then a few flat-topped clumps of
+        needles on heavy side limbs. Colours come from the same bough cells."""
+        r, w, h, tier = self.r, self.width, self.height, self.tier
+        fork = h*r.uniform(.42,.54)
+        stem = self.trunk(.97*h, fork)
+        if not tier:
+            base = stem(fork+.12*(h-fork))
+            self.fan(10,base,add(stem(h),base,-1),2.35*w,3,self.start,self.tint,False)
+            return
+        clumps = 10 if tier==2 else 6
+        for j in range(clumps):
+            t = (j+r.uniform(0,.8))/clumps
+            theta = self.start + 2.399963*j + r.uniform(-.4,.4)
+            ray = direction(theta)
+            a = stem(fork+(.93*h-fork)*t)
+            reach = w*r.uniform(.85,1.35)*(1.05-.45*t)
+            b = add(add(a,ray,reach),UP,.07*h*r.uniform(.3,1.))
+            timber(self.wood,[a,add(a,add(b,a,-1),.5),b],
+                   [self.p.radius*(.30-.14*t),self.p.radius*.15,.01],4 if tier==2 else 3,
+                   self.bark,r.random())
+            tint = shade(self.tint,r.uniform(.84,1.06)+.08*t)
+            for k in range(3 if tier==2 else 2):
+                out = direction(theta+r.uniform(-1.1,1.1))
+                vec = add(scale(out,reach*r.uniform(.8,1.2)),UP,reach*r.uniform(.15,.5))
+                spray(self.leaves,8+r.randrange(2),b,vec,1.9*reach,r.uniform(0,pi),tint,tier==2)
+        crown = stem(.88*h)
+        for j in range(3):
+            tip = add(stem(h),direction(self.start+2.1*j),w*r.uniform(.1,.5))
+            spray(self.leaves,8+r.randrange(2),crown,add(tip,crown,-1),1.5*w,j*1.2,self.tint,True)
+
+    def weeping(self):
+        """Weeping birch: pale stem, then long strands of small leaves that arch
+        outward from the crown and hang almost to the ground."""
+        r, h, w, tier = self.r, self.height, self.width, self.tier
+        fork = h*r.uniform(.30,.38)
+        stem = self.trunk(.96*h, fork)
+        strands = 14 if tier==2 else 9 if tier==1 else 5
+        for j in range(strands):
+            level = r.uniform(.0,1.)
+            base = stem(fork+(.88*h-fork)*level)
+            theta = self.start + 2.399963*j + r.uniform(-.3,.3)
+            out = direction(theta)
+            length = r.uniform(.30,.44)*h*(1.-.35*level)
+            vec = add(scale(out,w*r.uniform(.35,.65)),UP,-length)
+            tint = shade(self.tint,r.uniform(.88,1.06))
+            if tier:
+                timber(self.wood,[base,add(add(base,out,w*.22),UP,.04*h)],[self.p.radius*.34,.012],
+                       4,self.bark,r.random())
+                base = add(add(base,out,w*.22),UP,.04*h)
+            spray(self.leaves,2+r.randrange(2),base,vec,w*r.uniform(.7,1.0),theta+pi/2,tint,True)
+            if tier:
+                spray(self.leaves,2+r.randrange(2),base,add(vec,UP,.12*h),w*.5,theta+pi/2+.9,tint,True)
+        # A compact crown over the stem keeps the silhouette from reading as bare.
+        top = stem(.72*h)
+        spray(self.leaves,2,top,add(stem(h),top,-1),1.5*w,self.start,self.tint,True)
 
     def shrub(self):
         r, w, h, tier = self.r, self.width, self.height, self.tier
@@ -1311,7 +1617,7 @@ def bake(plants):
     batches = meshes(plants, clip_sprays=spray_clip(*planting_clearance()), hill_crowns=True)
     count = sum(len(mesh['indices'])//3 for mesh in batches)
     largest = max(len(mesh['positions']) for mesh in batches)
-    if count > 450000 or largest > 65535:
+    if count > BUDGET or largest > 65535:
         raise ValueError(f'Vegetation budget exceeded, {count} triangles, {largest} verts in one batch')
     print(f'Largest batch {largest:,} vertices')
     write_pack(RES / 'Foliage.bytes', batches)

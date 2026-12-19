@@ -151,12 +151,40 @@ SHOTS = {
 }
 
 
+# Street walls (walls.py): free standing views from the kerb, eye 1.7 m over the
+# local paving. (label, eye x, eye z, look-at x, look-at z)
+WALL_SHOTS = [('buff brick and slat wall, Pod Zaverkou', -106.5, -1906.5, -122.0, -1890.0),
+              ('retaining wall with piers before the 3a-3e row', -128.0, -1884.0, -150.0, -1860.0),
+              ('palisade and timber-infill walls, upper Na Konvarce', -60.5, -1908.0, -82.0, -1866.0),
+              ('OSM retaining wall 542664297 above the bend', 86.0, -1865.0, 100.0, -1840.0)]
+
+
+def wall_views(out):
+    tiles = []
+    for label, ex, ez, lx, lz in WALL_SHOTS:
+        parts = ground((ex, ez), 170)
+        near = np.concatenate([t[np.hypot(t[:, :, 0].mean(1)-ex, t[:, :, 2].mean(1)-ez) < 4] for t, _, _ in parts])
+        eye = np.array([ex, float(near[:, :, 1].mean())+1.7, ez])
+        yaw = math.atan2(lx-ex, lz-ez)
+        parts += pack('Houses.bytes', (ex, ez), 170) + pack('Gardens.bytes', (ex, ez), 120)
+        parts += pack('Konvarce.bytes', (ex, ez), 140)
+        tiles.append(render(parts, eye, yaw, -.06, label))
+        print('walls', label, flush=True)
+    sheet = Image.new('RGB', (W*2, H*2))
+    for i, t in enumerate(tiles):
+        sheet.paste(t, ((i % 2)*W, (i//2)*H))
+    sheet.save(out/'walls.jpg', quality=84)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     cli.add_argument('--out', type=Path, default=HERE/'views')
     cli.add_argument('--without', action='store_true', help='leave the new layer out (before)')
+    cli.add_argument('--walls', action='store_true', help='only render views/walls.jpg')
     args = cli.parse_args()
     args.out.mkdir(exist_ok=True)
+    if args.walls:
+        return wall_views(args.out)
     route = samples()
     for site, shots in SHOTS.items():
         tiles = []
@@ -190,6 +218,7 @@ def main():
     for i, t in enumerate(tiles):
         sheet.paste(t, ((i % 2)*W, (i//2)*H))
     sheet.save(args.out/'details.jpg', quality=84)
+    wall_views(args.out)
 
 
 if __name__ == '__main__':

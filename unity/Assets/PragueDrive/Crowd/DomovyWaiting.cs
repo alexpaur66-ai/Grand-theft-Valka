@@ -16,6 +16,7 @@ namespace PragueDrive
         readonly DomovyStop schedule;
         readonly StreetLife street;
         readonly int[] locals;
+        readonly HillInflow inflow;
         readonly Vector2[] last, positions, velocities;
         float timeOutOfSight;
 
@@ -23,9 +24,12 @@ namespace PragueDrive
         internal StreetLife Street => street;
         internal Vector2 HidePoint => schedule.People[0].Path[^1];
 
+        // The optional hill inflow adds walkers who come up Na Konvářce and
+        // Pod Závěrkou. They follow the group's three residents in the actor list.
         internal DomovyWaiting(string data, string routes, DistrictGround ground, string track, string returnTrack = null,
-                               int companionTiers = 0, bool streetPeople = false)
+                               int companionTiers = 0, bool streetPeople = false, HillInflow inflow = null)
         {
+            this.inflow = inflow;
             var homes = new List<DomovyStop.Spot>();
             var paths = new List<Vector2[]>();
             var gates = new List<int[]>();
@@ -51,7 +55,14 @@ namespace PragueDrive
             if (people.Count != 3) throw new InvalidDataException("Missing Na Knížecí waiting places.");
             People = people.ToArray();
             schedule = new DomovyStop(homes.ToArray(), paths.ToArray(), gates.ToArray(), UpStreet, Mouth, 293);
-            street = new StreetLife(routes, ground, track, returnTrack, People, companionTiers, streetPeople);
+            var actors = People;
+            if (inflow != null)
+            {
+                actors = new StreetLife.Resident[People.Length + inflow.People.Length];
+                People.CopyTo(actors, 0);
+                inflow.People.CopyTo(actors, People.Length);
+            }
+            street = new StreetLife(routes, ground, track, returnTrack, actors, companionTiers, streetPeople);
 
             var nearby = new List<int>();
             for (int i = 0; i < street.RouteCount; i++)
@@ -85,6 +96,7 @@ namespace PragueDrive
         internal void Reset(DriveModel car)
         {
             schedule.Reset();
+            inflow?.Reset();
             timeOutOfSight = 0;
             for (int i = 0; i < locals.Length; i++) last[i] = street.Residents[locals[i]].Position;
             Present(car, 0, default, new Vector2(car.X, car.Z));
@@ -122,6 +134,7 @@ namespace PragueDrive
                 rider.AtExit = Vector2.DistanceSquared(actual.Position, rider.Path[^1]) <= .02f*.02f;
             }
             schedule.Step(dt, walker, positions, velocities, count, timeOutOfSight >= .35f);
+            inflow?.Step(dt, observer);
             Present(car, dt, walker, observer);
         }
 
@@ -138,6 +151,8 @@ namespace PragueDrive
                 street.Boxes[street.RouteCount+i] = resident.Visible ? resident.Contact : default;
                 yielding |= resident.Yielding;
             }
+            if (inflow != null)
+                yielding |= inflow.Present(street, vehicle, walker, observer, dt, street.RouteCount + People.Length);
             street.WaitingYielding = yielding;
         }
     }

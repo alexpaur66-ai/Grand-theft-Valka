@@ -8,6 +8,7 @@ from functools import lru_cache
 import argparse
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -16,6 +17,7 @@ from shapely import Point, LineString, Polygon
 
 from geometry import DATA, RES, elevation, samples, write_pack
 from surfaces import make_layers, OUTER, CURB, layer, polygon
+from HillFurniture import hill
 
 
 # Dark blue-grey powder coating, galvanized edges and Czech transit colours.
@@ -70,18 +72,29 @@ def bearing(line, s):
 class Labels:
     """An original, opaque sign sheet with padded texels for filtered mipmaps."""
     W = 2048
+    # The hill tiles sit in the free corner below the last street plates. Padded
+    # top-left corners, so the committed atlas gains them without moving any older tile.
+    FIXED = {'giveway':(0,1680), 'bend':(312,1680), 'slippery':(624,1680),
+             'bus-Pod Děvínem':(944,1504), 'truck-ban':(1240,1504), 'plate-destination':(1488,1504)}
 
     def __init__(self, font):
         self.font = font
         self.sheet = Image.new('RGB', (self.W, self.W), '#343d40')
         self.regions = {}
+        self.rects = {}   # padded pixel rectangle (left, top, right, bottom) of each tile
         self.x, self.y, self.row = 0, 0, 0
 
     def tile(self, key, w, h, background, paint):
         if key in self.regions:
             return key
         gap = 12
-        if self.x + w + gap * 2 > self.W:
+        corner = self.FIXED.get(key)
+        if corner:
+            if corner[0] + w + gap*2 > self.W or corner[1] + h + gap*2 > self.W:
+                raise ValueError(f'Fixed atlas slot overflows at {key}')
+            home = (self.x, self.y, self.row)
+            self.x, self.y = corner
+        elif self.x + w + gap * 2 > self.W:
             self.y += self.row
             self.x = self.row = 0
         if self.y + h + gap * 2 > self.W:
@@ -102,8 +115,12 @@ class Labels:
         self.sheet.paste(Image.fromarray(np.pad(np.array(canvas), ((gap,gap),(gap,gap),(0,0)), 'edge')),
                          (self.x,self.y))
         self.regions[key] = ((x+.5)/self.W, 1-(y+h-.5)/self.W, (x+w-.5)/self.W, 1-(y+.5)/self.W)
-        self.x += w + 2*gap
-        self.row = max(self.row, h + 2*gap)
+        self.rects[key] = (self.x, self.y, self.x+w+2*gap, self.y+h+2*gap)
+        if corner:
+            self.x, self.y, self.row = home
+        else:
+            self.x += w + 2*gap
+            self.row = max(self.row, h + 2*gap)
         return key
 
     def street(self, name):
@@ -141,6 +158,82 @@ class Labels:
             d.rectangle((10,348,261,405),'#f5f2e7')
             text('PRAHA   •   TRAM' if tram else 'PRAHA   •   BUS',136,376,230,25,dark)
         return self.tile(('tram-' if tram else 'bus-')+name,272,416,'#d6342e',draw)
+
+    def fascia(self, text, kind):
+        """Generic shop fascia or parcel-locker front, drawn here. No brand artwork."""
+        def draw(d, text_fn):
+            if kind=='locker':
+                d.rectangle((0,0,383,159),'#2d3a44')
+                for i in range(1,6):
+                    d.line((i*64,40,i*64,159),'#6f7d86',3)
+                d.line((0,100,383,100),'#6f7d86',3)
+                d.rectangle((0,0,383,38),'#e8e8e0')
+                text_fn(text,192,19,360,30,'#20292f')
+            else:
+                d.rectangle((0,0,447,95),'#1f4d3a' if kind=='grocery' else '#5a2a22')
+                d.rectangle((6,6,441,89),outline='#f1e8cf',width=3)
+                text_fn(text,224,48,400,50,'#f1e8cf')
+        return self.tile('fascia-'+kind+'-'+text,384 if kind=='locker' else 448,160 if kind=='locker' else 96,'#1f4d3a',draw)
+
+    # Generic Czech road-sign pictograms for the hill signs. They are drawn
+    # here for this project and do not copy any official drawing.
+    def giveway(self):
+        def draw(d, text):
+            d.polygon([(4,6),(284,6),(144,244)], '#c8202b')
+            d.polygon([(46,32),(242,32),(144,200)], 'white')
+        return self.tile('giveway',288,250,'white',draw)
+
+    def warning(self, kind):
+        def frame(d):
+            d.polygon([(4,244),(284,244),(144,6)], '#c8202b')
+            d.polygon([(44,218),(244,218),(144,50)], 'white')
+
+        def bend(d, text):
+            frame(d)
+            # Bold road bend turning left, with an arrow head.
+            pts = []
+            for i in range(21):
+                t = i/20
+                x = (1-t)**2*160 + 2*t*(1-t)*160 + t*t*118
+                y = (1-t)**2*205 + 2*t*(1-t)*140 + t*t*104
+                pts.append((x,y))
+            d.line(pts, '#14181c', 13, joint='curve')
+            d.polygon([(100,106),(138,100),(116,76)], '#14181c')
+
+        def slippery(d, text):
+            frame(d)
+            ink = '#14181c'
+            d.rounded_rectangle((100,128,188,158), 7, ink)
+            d.polygon([(114,128),(126,104),(168,104),(178,128)], ink)
+            d.polygon([(124,110),(146,110),(146,126),(120,126)], 'white')
+            d.polygon([(150,110),(164,110),(171,126),(150,126)], 'white')
+            for x in (118,170):
+                d.ellipse((x-9,146,x+9,164), ink)
+                d.ellipse((x-4,151,x+4,159), 'white')
+            for y,shift in ((178,0),(196,12)):
+                pts = [(104+i*5, y+7*math.sin(i*.9+shift)) for i in range(18)]
+                d.line(pts, ink, 6)
+        return self.tile(kind,288,250,'white',bend if kind=='bend' else slippery)
+
+    def truck_ban(self):
+        def draw(d, text):
+            d.ellipse((2,2,221,221), '#c8202b')
+            d.ellipse((30,30,193,193), 'white')
+            ink = '#14181c'
+            d.rectangle((52,80,134,134), ink)
+            d.polygon([(140,94),(166,94),(180,116),(180,134),(140,134)], ink)
+            d.rectangle((52,138,180,146), ink)
+            for x in (72,100,158):
+                d.ellipse((x-12,128,x+12,152), ink)
+                d.ellipse((x-5,135,x+5,145), 'white')
+        return self.tile('truck-ban',224,224,'white',draw)
+
+    def destination_plate(self):
+        def draw(d, text):
+            d.rectangle((3,3,252,108), outline='#14181c', width=4)
+            text('MIMO DOPRAVNÍ',128,36,226,34,'#14181c')
+            text('OBSLUHU',128,77,226,34,'#14181c')
+        return self.tile('plate-destination',256,112,'white',draw)
 
     def common(self):
         def metro(d,t):
@@ -224,24 +317,30 @@ def rgba(color):
 
 
 class Scene:
-    """Batch by material and 160 m sections. Local +Z points out from a sign."""
-    def __init__(self, labels):
+    """Batch by material and 160 m sections. Local +Z points out from a sign.
+
+    With `cells`, batches group by 250 m map cells and carry the prefix
+    instead. The hill pass uses this because its furniture is far from the route.
+    """
+    def __init__(self, labels, cells=None):
         self.labels = labels
         self.batches = {}
+        self.cells = cells
 
     def origin(self, x, y, z, yaw, s):
         self.x,self.y,self.z = x,y,z
         self.sn,self.cs = polar(yaw)
-        self.section = int(max(0,s)//160)
+        self.section = int(max(0,s)//160) if self.cells is None else (math.floor(x/250),math.floor(z/250))
 
     def point(self, x, y, z):
         return self.x+self.cs*x+self.sn*z,self.y+y,self.z-self.sn*x+self.cs*z
 
-    def face(self, vertices, color, mode='solid', label=None):
+    def face(self, vertices, color, mode='solid', label=None, uvs=None):
         mat = 'labels' if label else mode
         key = self.section,mat
         if key not in self.batches:
-            self.batches[key] = dict(name=f'Furniture {self.section:02} {mat}', mode=mode,
+            tag = f'{self.section:02}' if self.cells is None else f'{self.cells} {self.section[0]}_{self.section[1]}'
+            self.batches[key] = dict(name=f'Furniture {tag} {mat}', mode=mode,
                 positions=[],normals=[],indices=[],colors=[],smoothness=.29 if label else .4,
                 metallic=.17 if mat=='solid' else 0)
             if label:
@@ -260,7 +359,7 @@ class Scene:
         if label:
             u,v,r,t = self.labels.regions[label]
             # In Unity, looking from local +Z towards -Z, screen right is -X.
-            m['uvs'].extend([(r,v),(u,v),(u,t),(r,t)])
+            m['uvs'].extend(uvs if uvs else [(r,v),(u,v),(u,t),(r,t)])
 
     def box(self,x,y,z,w,h,d,color,mode='solid'):
         a,b,c = w/2,h/2,d/2
@@ -302,7 +401,7 @@ class Scene:
             self.face([(x-a*side,y-b,z1),(x+a*side,y-b,z1),
                        (x+a*side,y+b,z1),(x-a*side,y+b,z1)],'ffffff',label=key)
 
-    def lamp(self, hill=False, plaza=False):
+    def lamp(self, hill=False, plaza=False, lens='fff3d4'):
         h = 4.65 if plaza else 5.55 if hill else 7.30
         col = '304443' if plaza or hill else '596971'
         arm = .58 if plaza else 1.15 if hill else 1.72
@@ -329,7 +428,7 @@ class Scene:
         self.box(0,h+.38,arm,.38,.14,.81,ALLOY)
         self.box(0,h+.47,arm-.02,.315,.055,.65,STEEL)
         self.box(0,h+.30,arm+.05,.375,.047,.50,INK)
-        self.box(0,h+.271,arm+.05,.315,.018,.438,'fff3d4','unlit')
+        self.box(0,h+.271,arm+.05,.315,.018,.438,lens,'unlit')
 
     def bench(self, y=0, z=0, w=1.77):
         for i in range(5):
@@ -393,6 +492,14 @@ class Scene:
             self.box(x,.132,-.203,.082,.574,.079,STEEL)
             self.box(x,.39,-.203,.088,.061,.445,STEEL)
 
+    def legs(self, posts):
+        """Extend posts at local (x, z) down to the terrain, for a base on a slope."""
+        for px,pz in posts:
+            wx,_,wz = self.point(px,0,pz)
+            drop = self.y - float(elevation(wx,wz))
+            if drop > .2:
+                self.tube((px,-.12,pz),(px,-drop-.05,pz),.05,STEEL,8,caps=True)
+
     def signal(self, green, *, static_head=True):
         self.post(3.90,.075,ALLOY)
         for h in (1.0,1.26):
@@ -426,7 +533,7 @@ class Scene:
         self.sign(0,y,0,width,height,.069,key,color)
         self.box(0,y+height/2+.009,0,width+.02,.024,.094,ALLOY)
 
-    def bin(self, post=False):
+    def bin(self, post=False, tint=INK):
         if post:
             self.post(.96,.073,STEEL)
             orange = 'e75a23'
@@ -437,13 +544,85 @@ class Scene:
             self.box(0,1.067,.168,.237,.147,.019,PALE)
             self.box(0,1.086,.181,.172,.013,.012,INK)
             return
-        self.tube((0,-.11,0),(0,.87,0),.177,INK,12,end=.228,caps=True)
+        self.tube((0,-.11,0),(0,.87,0),.177,tint,12,end=.228,caps=True)
         for j in range(12):
             x,z = polar(30*j)
             self.tube((.169*x,.101,.169*z),(.219*x,.789,.219*z),.026,STEEL,5)
         for h,r in ((.09,.202),(.788,.247)):
             self.tube((0,h,0),(0,h+.055,0),r,ALLOY,12,caps=True)
         self.tube((0,.857,0),(0,.871,0),.183,BLACK,12,caps=True)
+
+    def cut_sign(self, outline, label, y, size, d=.03, z=.075):
+        """A sign cut to `outline` (counter-clockwise (x, y) pairs, in metres, about its centre).
+
+        The face carries `label` and the back is bare galvanized metal. The
+        sign stands `z` in front of the pole axis so the pole does not pierce it.
+        """
+        u,v,r,t = self.labels.regions[label]
+        w,h = size
+        def uv(px,py):
+            return (u+(r-u)*(.5-px/w), v+(t-v)*(.5+py/h))
+        front = [(px,y+py,z+d/2) for px,py in outline]
+        back = [(px,y+py,z-d/2) for px,py in outline]
+        self.face(front,'ffffff',label=label,uvs=[uv(px,py) for px,py in outline])
+        self.face(back[::-1],ZINC)
+        for i in range(len(outline)):
+            j = (i+1)%len(outline)
+            self.face([front[i],back[i],back[j],front[j]],ZINC)
+
+    def triangle(self, label, y, down=False, side=.9, **kw):
+        h = side*.866
+        pts = [(0,-h/2),(side/2,h/2),(-side/2,h/2)] if down else [(-side/2,-h/2),(side/2,-h/2),(0,h/2)]
+        self.cut_sign(pts,label,y,(side,h),**kw)
+
+    def disc(self, label, y, diameter=.7, **kw):
+        r = diameter/2
+        pts = [(r*math.cos(2*math.pi*i/16),r*math.sin(2*math.pi*i/16)) for i in range(16)]
+        self.cut_sign(pts,label,y,(diameter,diameter),**kw)
+
+    def warning_pole(self, bend, slippery):
+        """Two warning triangles stacked on one 4.1 m pole."""
+        self.post(4.12,.047,ZINC)
+        self.triangle(bend,3.50)
+        self.triangle(slippery,2.62)
+
+    def giveway_pole(self, label):
+        self.post(3.1,.047,ZINC)
+        self.triangle(label,2.62,down=True)
+
+    def truck_ban_pole(self, ban, plate):
+        self.post(3.45,.047,ZINC)
+        self.disc(ban,3.12,.7)
+        self.sign(0,2.52,.075,.64,.28,.03,plate,ZINC,sides=1)
+
+    def parking_pole(self):
+        self.post(2.84,.047,ZINC)
+        self.sign(0,2.55,.075,.6,.6,.03,'parking',ZINC,sides=1)
+
+    def recycling(self, colors):
+        """A row of upright collection bells, local +Z facing the street.
+
+        Each bell follows the terrain under it, with a short buried skirt.
+        """
+        step = 1.22
+        for k,col in enumerate(colors):
+            x = (k-(len(colors)-1)/2)*step
+            wx,_,wz = self.point(x,0,0)
+            y = float(elevation(wx,wz)) - self.y + .02
+            self.tube((x,y-.30,0),(x,y+.18,0),.56,STEEL,12,end=.56,caps=True)
+            self.tube((x,y+.18,0),(x,y+1.02,0),.56,col,12,end=.52)
+            self.tube((x,y+1.02,0),(x,y+1.22,0),.52,col,12,end=.30)
+            self.tube((x,y+1.22,0),(x,y+1.33,0),.30,col,12,end=.08,caps=True)
+            self.box(x,y+.80,.55,.30,.075,.03,BLACK)
+            self.box(x,y+.86,.56,.36,.02,.015,PALE)
+
+    def wheelie(self, color='6a4a2e'):
+        """A brown organic-waste wheelie bin, lid hinged at the rear (-Z)."""
+        self.box(0,.50,0,.56,.92,.66,color)
+        self.box(0,.985,-.02,.60,.06,.70,'553a24')
+        self.box(0,.60,.335,.30,.045,.02,BLACK)
+        for side in (-1,1):
+            self.tube((side*.27,.14,-.30),(side*.33,.14,-.30),.14,BLACK,10,caps=True)
 
     def bicycle_stand(self):
         for i in range(3):
@@ -496,6 +675,7 @@ class Placement:
         if (DATA/'foliage-collisions.json').is_file():
             avoid += [rectangle(*row).buffer(.72,quad_segs=3) for row in layer('foliage-collisions')]
         self.exclude = sh.STRtree(avoid)
+        self.extra = None    # more obstacles, set only for the hill pass
 
     def collision(self, w, d, x=0, z=0):
         m = self.mesh
@@ -515,7 +695,8 @@ class Placement:
     def valid(self, footprint, x, z):
         if (self.road.intersects(footprint) or self.route_clearance.intersects(footprint)
                 or not self.envelope.contains(footprint)
-                or self.exclude.query(footprint,predicate='intersects').size):
+                or self.exclude.query(footprint,predicate='intersects').size
+                or (self.extra is not None and self.extra.query(footprint,predicate='intersects').size)):
             return False
         for i in range(math.floor(x/5)-1,math.floor(x/5)+2):
             for j in range(math.floor(z/5)-1,math.floor(z/5)+2):
@@ -523,7 +704,7 @@ class Placement:
                     return False
         return True
 
-    def place(self, kind, x, z, yaw, w, d, radius, outward=None, spacing=.46):
+    def place(self, kind, x, z, yaw, w, d, radius, outward=None, spacing=.46, slope=.18):
         """Search near the source, preferring its curb side and paved ground."""
         # For road-facing benches/fronts the outward direction is behind them.
         toward = yaw+180 if outward is None else outward
@@ -548,7 +729,7 @@ class Placement:
                     # Reject steep plots that would leave a free-standing leg.
                     corners = np.asarray(foot.exterior.coords)
                     dy = np.ptp(elevation(corners[:,0],corners[:,1]))
-                    if dy>.18:
+                    if dy>slope:
                         continue
                 best,selected = score,(xx,zz,foot)
         if selected is None:
@@ -569,7 +750,7 @@ class Placement:
         for kind in ('subway_entrance','shelter','tram_stop','bus_stop','traffic_signals',
                      'street_lamp','bench','post_box','bicycle_parking','waste_basket','parking_entrance'):
             for o in self.objects:
-                if o['kind']!=kind:
+                if o['kind']!=kind or o['id'] in hill.osm_ids():
                     continue
                 x,z = o['x'],o['z']
                 s = self.path.project(Point(x,z))
@@ -916,6 +1097,131 @@ class Placement:
             self.placed.append(('walk_signal_pole', x, z, 0, 0))
             self.counts['walk_signal_pole'] += 1
 
+    def hill_furniture(self, scene):
+        """Pod Závěrkou, upper Na Konvářce and the lanes to the west (see HillFurniture/README.md).
+
+        Run after every other pass so the original fixtures keep their order and
+        positions. The models go to `scene`, a separate cell-batched Scene.
+        """
+        main, self.mesh = self.mesh, scene
+        # Later baked layers that the original passes did not know about.
+        solids = [rectangle(*row[:5]).buffer(.3,quad_segs=2) for name in ('garden-collisions','fleet-collisions')
+                  for row in layer(name)]
+        self.extra = sh.STRtree(solids)
+        plan = hill.read('placements.json')
+        evidence = {n['osm_id']: n for n in hill.read('evidence.json')['nodes']}
+        lamps = ('street_lamp','infill_lamp','hill_lamp','hill_lamp_osm')
+        try:
+            for row in plan['lamps']:
+                x,z = row['x'],row['z']
+                if any(k in lamps and math.hypot(x-px,z-pz)<9 for k,px,pz,_,_ in self.placed):
+                    self.skipped['hill_lamp_duplicate'] += 1
+                    continue
+                face = self.orient(x,z)-90
+                if self.place('hill_lamp',x,z,face,.182,.182,row['radius_m'],spacing=1.2):
+                    scene.lamp(hill=True)
+                    self.collision(.147,.147)
+            for n in evidence.values():
+                x,z,kind = n['x'],n['z'],n['kind']
+                p = Point(x,z)
+                if not self.envelope.contains(p.buffer(1)):
+                    self.skipped[kind+'_outside_ground'] += 1
+                    continue
+                if kind=='street_lamp':
+                    face = self.orient(x,z)-90
+                    if self.place('hill_lamp_osm',x,z,face,.182,.182,5.4,spacing=1.2):
+                        # High-pressure sodium in the map: a warmer lens colour.
+                        scene.lamp(hill=True,lens='ffedc7')
+                        self.collision(.147,.147)
+                elif kind=='recycling':
+                    face = self.orient(x,z)-90
+                    cartons = n['tags'].get('recycling:beverage_cartons')=='yes'
+                    colors = ['2f5fa8','e0b21c','3b8d4e']+(['e07a1f'] if cartons else [])
+                    half = len(colors)*.61
+                    if self.place('recycling',x,z,face,half+.05,.60,5.0,spacing=.8,slope=1.2):
+                        scene.recycling(colors)
+                        for k in range(len(colors)):
+                            self.collision(.52,.52,x=(k-(len(colors)-1)/2)*1.22)
+                elif kind=='waste_basket':
+                    face = self.orient(x,z)-90
+                    if self.place('hill_waste_basket',x,z,face,.28,.279,3.1):
+                        scene.bin()
+                        self.collision(.234,.234)
+                elif kind=='bus_stop':
+                    road = n['road']
+                    along = (road['to_road_deg']+90)%360
+                    a,b = polar(along)
+                    name = n['tags']['name']
+                    if n['tags'].get('shelter')=='yes':
+                        sx,sz = x-2.6*a,z-2.6*b
+                        if self.place('hill_shelter',sx,sz,road['to_road_deg'],2.016,.86,6,slope=.6):
+                            scene.shelter()
+                            scene.legs([(px,pz) for px in (-1.84,0,1.84) for pz in (-.568,)]+[(-1.84,.545),(1.84,.545)])
+                            self.collision(1.90,.055,z=-.56)
+                            self.collision(.054,.578,x=-1.84)
+                            self.collision(.054,.578,x=1.84)
+                            self.collision(1.0,.206,x=-.67,z=-.20)
+                        x,z = x+2.8*a,z+2.8*b
+                    if self.place('hill_bus_stop',x,z,along+180,.36,.10,6,along+90):
+                        scene.bus_stop(name,False)
+                        self.collision(.06,.06)
+            for row in plan['signs']:
+                x,z,face = row['x'],row['z'],row['face_deg']
+                kind = row['sign']
+                if self.place('sign_'+kind,x,z,face,.30,.14,3.4,row['outward_deg'],.9):
+                    if kind=='giveway':
+                        scene.giveway_pole(self.mesh.labels.giveway())
+                    elif kind=='parking':
+                        scene.parking_pole()
+                    elif kind=='bend_slippery':
+                        scene.warning_pole(self.mesh.labels.warning('bend'),self.mesh.labels.warning('slippery'))
+                    elif kind=='truck_ban':
+                        scene.truck_ban_pole(self.mesh.labels.truck_ban(),self.mesh.labels.destination_plate())
+                    self.collision(.048,.048)
+            for row in plan['bins']:
+                x,z = row['x'],row['z']
+                face = self.orient(x,z)-90
+                if row['type']=='brown':
+                    if self.place('bin_brown',x,z,face,.31,.37,3.1):
+                        scene.wheelie()
+                        self.collision(.31,.37)
+                elif self.place('bin_green',x,z,face,.28,.279,3.1):
+                    scene.bin(tint='2e6b3a')
+                    self.collision(.234,.234)
+        finally:
+            self.mesh = main
+            self.extra = None
+
+    def corner_shops(self, scene):
+        """Generic fascias and parcel lockers from CornerShops/shops.json (positions: OSM; looks: design)."""
+        shops = json.loads((Path(__file__).resolve().parent/'CornerShops'/'shops.json').read_text(encoding='utf-8'))['shops']
+        buildings = {b['id']: b for b in json.loads((DATA/'buildings.json').read_text(encoding='utf-8'))}
+        main, self.mesh = self.mesh, scene
+        try:
+            for row in shops:
+                x,z,yaw = row['x'],row['z'],row['yaw']
+                if row['building']:
+                    o = buildings[row['building']]['outline']
+                    ring = LineString(list(zip(o[0::2],o[1::2]))+[(o[0],o[1])])
+                    q = ring.interpolate(ring.project(Point(x,z)))
+                    a,b = polar(yaw)
+                    cx,cz = q.x+a*.07,q.y+b*.07
+                    key = scene.labels.fascia(row['fascia_text'],'grocery' if row['id']=='grocery' else 'bar')
+                    scene.origin(cx,elevation(cx,cz)+CURB,cz,yaw,self.path.project(Point(cx,cz)))
+                    scene.sign(0,2.75,0,float(row['size_m']['w']),float(row['size_m']['h']),.1,key,'f1e8cf',sides=1)
+                    self.counts['corner_fascia'] += 1
+                else:
+                    sz = row['size_m']
+                    key = scene.labels.fascia(row['fascia_text'],'locker')
+                    if self.place('corner_locker',x,z,yaw,sz['w'],sz['d'],8,slope=.9):
+                        scene.box(0,sz['h']/2-.25,0,sz['w'],sz['h']+.5,sz['d'],'2d3a44')
+                        scene.face([(-sz['w']*.49,.15,sz['d']/2+.002),(sz['w']*.49,.15,sz['d']/2+.002),
+                                    (sz['w']*.49,sz['h']-.1,sz['d']/2+.002),(-sz['w']*.49,sz['h']-.1,sz['d']/2+.002)],
+                                   'ffffff',label=key)
+                        self.collision(sz['w'],sz['d'])
+        finally:
+            self.mesh = main
+
     def validate(self):
         collision = [rectangle(*b) for b in self.collisions]
         if any(self.layers['road'].intersects(obj) for obj in collision):
@@ -947,11 +1253,30 @@ class Placement:
             raise ValueError(f'Budget exceeded: {total} triangles in {len(self.mesh.batches)} batches')
 
 
+def keep_atlas(labels, base, first_new):
+    """Rebuild the sign sheet from `base` plus the tiles drawn after `first_new`.
+
+    Tiles that existed before the hill pass keep the pixels of the committed
+    atlas, so a machine without DejaVu Sans Condensed Bold does not redraw
+    every lettered plate in another face. The tile layout never depends on the font.
+    """
+    sheet = Image.open(base).convert('RGB')
+    if sheet.size != labels.sheet.size:
+        raise ValueError('Atlas size differs from the generator')
+    for key in list(labels.regions)[first_new:]:
+        box = labels.rects[key]
+        sheet.paste(labels.sheet.crop(box), box[:2])
+    return sheet
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--font',default='DejaVuSansCondensed-Bold.ttf',
                         help='Path to DejaVu Sans Condensed Bold TTF')
     parser.add_argument('--check',action='store_true',help='Validate without writing game resources')
+    parser.add_argument('--keep-atlas',action='store_true',
+                        help='Keep the committed FixtureSigns.png pixels for tiles that exist already '
+                             '(use when the DejaVu font is not installed)')
     args = parser.parse_args()
     labels = Labels(args.font)
     labels.common()
@@ -965,15 +1290,23 @@ def main():
     world.tram_wires()
     world.domovy_light()
     world.walk_signal_poles()
+    first_new = len(labels.regions)
+    hill_scene = Scene(labels,cells='Hill')
+    world.hill_furniture(hill_scene)
+    world.corner_shops(hill_scene)
     # Keep the original fixture and collision sequences intact. The road
     # bake appends these posts after the two low walls on the same hill.
     from LinkFurniture.link_furniture import installed_batches
     for key, batch in installed_batches().items():
         scene.batches['Kesnerkou', key] = batch
+    # The hill batches follow, so the lamp lenses of the earlier packs keep their order.
+    for key, batch in hill_scene.batches.items():
+        scene.batches['Hill', *key] = batch
     world.validate()
     if not args.check:
         write_pack(RES/'Fixtures.bytes',list(scene.batches.values()))
-        labels.sheet.save(RES/'FixtureSigns.png')
+        sheet = keep_atlas(labels,RES/'FixtureSigns.png',first_new) if args.keep_atlas else labels.sheet
+        sheet.save(RES/'FixtureSigns.png')
         (DATA/'fixture-collisions.json').write_text(json.dumps(world.collisions,separators=(',',':'))+'\n',
                                                    encoding='utf-8')
 

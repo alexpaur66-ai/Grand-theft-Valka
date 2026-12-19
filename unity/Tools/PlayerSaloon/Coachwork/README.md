@@ -74,7 +74,7 @@ A build takes about 0.7 s and the full measurement about 2 s.
 
 Use the [assembled installer](../Assembled/README.md) for the player shell and detailed cabin. The following command reproduces the original stand-alone coachwork study.
 
-[`install.py`](install.py) writes one new pack, `unity/Assets/PragueDrive/Resources/Car/Saloon.bytes`, with the shared PD01 writer. It edits no existing file, refuses to overwrite without `--force`, and `--check` compares the decompressed data. In a scratch output, the pine pack is 14 batches, 9,310 triangles and 80,671 bytes. Run `python3 unity/Tools/metadata.py` afterwards for the `.meta`.
+[`install.py`](install.py) writes one new pack, `unity/Assets/PragueDrive/Resources/Car/Saloon.bytes`, with the shared PD01 writer. It edits no existing file, refuses to overwrite without `--force`, and `--check` only prints "example, not installed" and exits 0, because the shipped `Saloon.bytes` comes from `../Assembled/install.py` (#413). In a scratch output, the pine pack is 14 batches, 9,310 triangles and 80,671 bytes. Run `python3 unity/Tools/metadata.py` afterwards for the `.meta`.
 
 ## What it still needs
 

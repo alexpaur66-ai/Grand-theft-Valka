@@ -7,7 +7,7 @@ The four files here describe the area around the Anděl to Pod Děvínem game ro
 | `buildings.json` | 633 | Ground outlines. Seven interior rings describe courtyards or openings. |
 | `parts.json` | 36 | Roof and building sections. Many overlap deliberately at different heights. |
 | `landuse.json` | 112 | Areas including grass, parks, forest, residential blocks, platforms and pedestrian plazas. Areas may overlap. |
-| `furniture.json` | 645 | Point features including 188 trees, 76 benches, 39 street lamps and 38 traffic signal locations. |
+| `furniture.json` | 668 | Point features including 188 trees, 76 benches, 56 street lamps and 38 traffic signal locations. The extract holds 645. [HillFurniture](../HillFurniture/README.md) adds 23 mapped nodes by ID (OSM node plus 2^44): 17 street lamps, 3 recycling points, 1 waste basket and 2 bus stops. Re-running `extract_surroundings.py` drops them; run `HillFurniture/hill.py --furniture` afterwards. |
 
 ## What the data establishes
 

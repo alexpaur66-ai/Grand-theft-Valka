@@ -378,6 +378,7 @@ namespace PragueDrive
                             crowd = new StreetCrowd(art, transform, ground, sight, streetPeople: true) { Knockdowns = true, Density = DefaultCrowdDensity };
                             SetUpGrit();
                             walk = new WalkModel(ground, vehicles.Boxes, crowd.Boxes, Data("WalkSteps").text);
+                            SetUpHillClimb();
                             seats = new StreetSeats(Data("Benches").text);
                             foreach (var stop in seats.Featured)
                                 Places.AddWalkStop(stop.name, "Bench", stop.feet, "lavička");
@@ -442,6 +443,7 @@ namespace PragueDrive
             junctionPlayer.Reset();
             junction.Tick(0, false, SignalDaylight);
             vehicles.MakeRoom(Car);
+            MakeRoomHillClimb();
             platformDisplays.Reset();
             trafficView.Sync(DriveTime);
             crowd.Rain = rain;
@@ -1154,6 +1156,7 @@ namespace PragueDrive
             junction.Tick(dt, false, SignalDaylight);
             TickGritLight();
             vehicles.Step(Car, dt, body);
+            StepHillClimb(dt, body);
             SoundTrafficHorns();
             platformDisplays.Step(dt);
             if (OnTram) stopRequest.Update(PassengerTram.Doors);
@@ -1314,6 +1317,7 @@ namespace PragueDrive
             grit?.Dispose();
             junction?.Dispose();
             trafficView?.Dispose();
+            DisposeHillClimb();
             art?.Dispose();
             if (film)
             {

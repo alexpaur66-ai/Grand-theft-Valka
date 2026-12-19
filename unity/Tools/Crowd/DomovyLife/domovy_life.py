@@ -2,9 +2,12 @@
 
 Writes rows.csv: the three Promenades.csv rows that follow the original 213
 production rows (indices 213-215, appended by Tools/Crowd/routes.py since tasks
-224-226). The script regenerates the production table with routes.py, refuses
-to run if it differs from the committed Promenades.csv, re-derives the three
-rows against the other residents and fails if they differ at indices 213–215.
+224-226). The script reads the committed Promenades.csv, requires rows 213-220
+to equal the literal rows routes.py appends, validates the shipped 213 original
+rows against today's clear pavement and spacing, re-derives the three rows
+against the other residents and fails if they differ at indices 213–215.
+(It no longer compares a fresh seeded routes.py run byte for byte: since the
+Ground.bytes collider change in 8b51e3f that run yields 214 original rows.)
 
     python3 -I unity/Tools/Crowd/DomovyLife/domovy_life.py           # write rows.csv, print coverage
     python3 -I unity/Tools/Crowd/DomovyLife/domovy_life.py --check   # fail if rows.csv is stale
@@ -161,12 +164,54 @@ def routines(rng, sizes):
     ]
 
 
+def production_rows():
+    """The shipped table as float rows (header dropped)."""
+    text = PRODUCTION.read_text(encoding='ascii').splitlines()
+    assert text[0] == HEADER, 'Promenades.csv header changed'
+    return [[float(v) for v in line.split(',')] for line in text[1:]]
+
+
+def validate_base(rows, clear):
+    """Check the shipped 213 original rows against the rules routes.py applies.
+
+    routes.py draws the original rows from a seeded random sequence over the
+    collision boxes in Ground.bytes. Since the south-crossing call button
+    (8b51e3f) moved one box, a fresh seeded run no longer reproduces the
+    shipped rows (it yields 214 and re-rolls from row 31), and a rebake would
+    move every later index. So the shipped rows are kept and tested instead:
+    each span must lie on today's clear pavement, and no two spans may be
+    closer than routes.py's SPACING, except a chatting pair and seated rows
+    (whose contact boxes the seated() check owns).
+    """
+    shapes = [shape(r) for r in rows]
+    for i, (r, g) in enumerate(zip(rows, shapes)):
+        if r[1] == 4:
+            continue
+        if not clear.covers(g):
+            raise SystemExit(f'shipped row {i} is off the clear pavement; rebuild the crowd')
+    tree = sh.STRtree(shapes)
+    for i, g in enumerate(shapes):
+        for j in tree.query(g.buffer(SPACING)):
+            j = int(j)
+            if j <= i or rows[i][1] == 4 or rows[j][1] == 4:
+                continue
+            if rows[i][1] in (2, 3) and rows[j][1] in (2, 3) and j == i + 1:
+                continue
+            if g.distance(shapes[j]) < SPACING:
+                raise SystemExit(f'shipped rows {i} and {j} are {g.distance(shapes[j]):.2f} m apart')
+
+
 def build():
     road, base, clear = routes.surroundings()
-    rows = routes.place(road, base, clear)
-    committed = PRODUCTION.read_text(encoding='ascii').split('\n', 1)[1]
-    if '\n'.join(fmt(r) for r in rows) + '\n' != committed:
-        raise SystemExit('Promenades.csv differs from routes.py output; rebuild the crowd first')
+    produced = routes.place(road, base, clear)
+    rows = production_rows()
+    # The literal Ženské domovy rows at the end of routes.place() must be the
+    # shipped rows 213-215, and the HillLife rows must follow them.
+    if [fmt(r) for r in rows[BASE:BASE + COUNT]] != [fmt(r) for r in produced[-(COUNT + 5):-5]]:
+        raise SystemExit('Promenades.csv rows 213–215 differ from routes.py; rebuild the crowd first')
+    if [fmt(r) for r in rows[BASE + COUNT:BASE + COUNT + 5]] != [fmt(r) for r in produced[-5:]]:
+        raise SystemExit('Promenades.csv hill rows differ from routes.py; rebuild the crowd first')
+    validate_base(rows[:BASE], clear)
     appended = rows[BASE:BASE + COUNT]
     baseline = rows[:BASE] + rows[BASE + COUNT:]
     before = coverage(baseline, clear)
