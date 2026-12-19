@@ -1,0 +1,71 @@
+{
+ "name": "Plachty zebra walk group (tasks 479-481)",
+ "frame": "+X east, +Z north, metres, game frame of #324; yaw clockwise from +Z",
+ "pins": {
+  "markings": "f3c67f2ea44784c10e17d8f91984ce1664ec8988",
+  "route": "9d8869cf7558a31d6b1a91f5b93f890b7fb83f3c"
+ },
+ "licence": "Derived from OpenStreetMap data (c) OpenStreetMap contributors, ODbL 1.0",
+ "osm_node": 1511563738,
+ "osm_tags": {
+  "crossing": "uncontrolled",
+  "crossing:island": "no",
+  "crossing:markings": "zebra",
+  "highway": "crossing",
+  "tactile_paving": "yes"
+ },
+ "osm_footway": 836345892,
+ "road_way": 25919746,
+ "leg": "Jindřicha Plachty",
+ "leg_oneway": "yes",
+ "centre": [
+  233.857,
+  -157.82
+ ],
+ "travel_yaw_deg": 260.838,
+ "forward": [
+  -0.987242,
+  -0.159226
+ ],
+ "right": [
+  -0.159226,
+  0.987242
+ ],
+ "station_m": 452.4,
+ "stripes_station_m": [
+  450.6,
+  454.2
+ ],
+ "zebra_length_m": 3.6,
+ "footway_shoulder_m": 1.38,
+ "approach_m": 8.0,
+ "sides": [
+  {
+   "side": "left",
+   "kerb_across": -2.897,
+   "wait_across_dry": -3.397,
+   "wait_across_wet": -3.597,
+   "pavement_across": -3.587,
+   "pavement_outer_across": -4.277
+  },
+  {
+   "side": "right",
+   "kerb_across": 2.897,
+   "wait_across_dry": 3.397,
+   "wait_across_wet": 3.597,
+   "pavement_across": 3.587,
+   "pavement_outer_across": 4.277
+  }
+ ],
+ "evidence": {
+  "node_projected_offset_m": 0.001,
+  "footway_end_across_m": [
+   -6.276,
+   4.057
+  ],
+  "buildings_in_snapshot": 22,
+  "min_building_clearance_m": 2.361,
+  "samples_inside_buildings": 0,
+  "tram_track_distance_m": 172.79
+ }
+}
