@@ -137,6 +137,10 @@ namespace PragueDrive
         /// crowd reacts over simulated seconds and holds still while paused.</summary>
         internal float Rain { get; set; }
         internal bool Knockdowns { get => street.Knockdowns; set => street.Knockdowns = value; }
+        // Two companion tiers, switched live: surveyed rows only, or about 27% or 55% more people.
+        internal const int CompanionTiers = 2;
+        internal int Density { get => street.Density; set => street.Density = value; }
+        internal int Walkers => street.AwakeCount;
         /// <summary>Fastest pedestrian hit since the last call, in m/s, or zero.</summary>
         internal float TakeStrike() => street.TakeStrike();
         /// <summary>Crowd's own lagged response to Rain, 0 to 1.</summary>
@@ -210,11 +214,12 @@ namespace PragueDrive
             var stop = Resources.Load<TextAsset>("Crowd/DomovyStop");
             if (stop)
             {
-                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text);
+                waiting = new DomovyWaiting(stop.text, routes.text, ground, track.text, returnTrack.text, CompanionTiers);
                 var exit = waiting.HidePoint;
                 waitingExit = new Vector3(exit.X, ground.Sample(exit.X, exit.Y).Height + 1.05f, exit.Y);
             }
-            street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text, returnTrack.text);
+            street = waiting?.Street ?? new StreetLife(routes.text, ground, track.text, returnTrack.text,
+                companionTiers: CompanionTiers);
             gait = new PavementGait(street.Residents.Length);
             attention = new CrowdAttention(street.Residents.Length, sight);
             subjects = new CrowdAttention.Subject[street.Residents.Length];

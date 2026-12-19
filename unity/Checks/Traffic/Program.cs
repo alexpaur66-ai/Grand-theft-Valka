@@ -392,5 +392,6 @@ static partial class Program
         PassingLanes();
         Sweep();
         Reactions();
+        Followers();
     }
 }

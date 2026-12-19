@@ -1,0 +1,757 @@
+{
+ "_note": "One row per key and meaning. contexts: title, map, explorer, mixer, photo, replay, car, foot, indoors. 'play' = title,map,car,foot,indoors; 'drive' = car,foot,indoors. Two rows may not share a key and a context. 'pending' names an open PR whose code adds the key. 'reads' (first row of each key) is how many source lines read it; when it changes, re-read the code and update the rows before the check passes.",
+ "keys": [
+  {
+   "key": "W",
+   "contexts": [
+    "title",
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Accelerate, or walk forward",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "W",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Lens zoom in",
+   "sheet": "Photo"
+  },
+  {
+   "key": "S",
+   "contexts": [
+    "title",
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Brake and reverse, or walk back",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "S",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Lens zoom out",
+   "sheet": "Photo"
+  },
+  {
+   "key": "A",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Steer or strafe left",
+   "sheet": "Move",
+   "reads": 4
+  },
+  {
+   "key": "D",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Steer or strafe right",
+   "sheet": "Move",
+   "reads": 4
+  },
+  {
+   "key": "UpArrow",
+   "contexts": [
+    "title",
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Same as W",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "DownArrow",
+   "contexts": [
+    "title",
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Same as S",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "UpArrow",
+   "contexts": [
+    "explorer",
+    "mixer"
+   ],
+   "action": "Previous list row or fader",
+   "sheet": "Map"
+  },
+  {
+   "key": "DownArrow",
+   "contexts": [
+    "explorer",
+    "mixer"
+   ],
+   "action": "Next list row or fader",
+   "sheet": "Map"
+  },
+  {
+   "key": "LeftArrow",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Steer or turn left",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "RightArrow",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Steer or turn right",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "LeftArrow",
+   "contexts": [
+    "replay",
+    "mixer"
+   ],
+   "action": "Seek earlier, or fader down",
+   "sheet": "Replay"
+  },
+  {
+   "key": "RightArrow",
+   "contexts": [
+    "replay",
+    "mixer"
+   ],
+   "action": "Seek later, or fader up",
+   "sheet": "Replay"
+  },
+  {
+   "key": "LeftShift",
+   "contexts": [
+    "car"
+   ],
+   "action": "Manoeuvre slowly",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "RightShift",
+   "contexts": [
+    "car"
+   ],
+   "action": "Manoeuvre slowly",
+   "sheet": "Move",
+   "reads": 5
+  },
+  {
+   "key": "Space",
+   "contexts": [
+    "car"
+   ],
+   "action": "Handbrake",
+   "sheet": "Move",
+   "reads": 6
+  },
+  {
+   "key": "Space",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Shutter",
+   "sheet": "Photo"
+  },
+  {
+   "key": "Space",
+   "contexts": [
+    "replay"
+   ],
+   "action": "Pause or play",
+   "sheet": "Replay"
+  },
+  {
+   "key": "G",
+   "contexts": [
+    "car"
+   ],
+   "action": "Horn",
+   "sheet": "Car",
+   "reads": 5
+  },
+  {
+   "key": "B",
+   "contexts": [
+    "car"
+   ],
+   "action": "Hold to look back",
+   "sheet": "Car",
+   "reads": 2
+  },
+  {
+   "key": "C",
+   "contexts": [
+    "car"
+   ],
+   "action": "Cycle camera view",
+   "sheet": "Car",
+   "reads": 3
+  },
+  {
+   "key": "C",
+   "contexts": [
+    "foot"
+   ],
+   "action": "Tram: switch seats or view",
+   "sheet": "Walk"
+  },
+  {
+   "key": "C",
+   "contexts": [
+    "replay"
+   ],
+   "action": "Chase or high chase camera",
+   "sheet": "Replay"
+  },
+  {
+   "key": "Q",
+   "contexts": [
+    "car"
+   ],
+   "action": "Indicator left",
+   "sheet": "Car",
+   "reads": 3
+  },
+  {
+   "key": "E",
+   "contexts": [
+    "car"
+   ],
+   "action": "Indicator right",
+   "sheet": "Car",
+   "reads": 5
+  },
+  {
+   "key": "E",
+   "contexts": [
+    "foot",
+    "indoors"
+   ],
+   "action": "Use: door, bench, flat, tram, object",
+   "sheet": "Walk"
+  },
+  {
+   "key": "Q",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Camera down",
+   "sheet": "Photo"
+  },
+  {
+   "key": "E",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Camera up",
+   "sheet": "Photo"
+  },
+  {
+   "key": "H",
+   "contexts": [
+    "car"
+   ],
+   "action": "Hazard lights",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "Z",
+   "contexts": [
+    "car"
+   ],
+   "action": "Cycle paint while stopped",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "I",
+   "contexts": [
+    "car"
+   ],
+   "action": "Live centre mirror (saloon: hint only)",
+   "sheet": "Car",
+   "reads": 2
+  },
+  {
+   "key": "O",
+   "contexts": [
+    "car"
+   ],
+   "action": "Driving gloves (GT)",
+   "sheet": "Car",
+   "reads": 2
+  },
+  {
+   "key": "T",
+   "contexts": [
+    "car"
+   ],
+   "action": "Valka Radio on or off",
+   "sheet": "Car",
+   "reads": 3
+  },
+  {
+   "key": "N",
+   "contexts": [
+    "car"
+   ],
+   "action": "Radio next track",
+   "sheet": "Car",
+   "reads": 2
+  },
+  {
+   "key": "T",
+   "contexts": [
+    "indoors"
+   ],
+   "action": "Next print, item or track",
+   "sheet": "Walk"
+  },
+  {
+   "key": "N",
+   "contexts": [
+    "indoors"
+   ],
+   "action": "Next music at home",
+   "sheet": "Walk"
+  },
+  {
+   "key": "T",
+   "contexts": [
+    "title",
+    "map"
+   ],
+   "action": "Remember parking spot",
+   "sheet": "Map"
+  },
+  {
+   "key": "L",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Headlamps",
+   "sheet": "Car",
+   "reads": 2
+  },
+  {
+   "key": "L",
+   "contexts": [
+    "indoors"
+   ],
+   "action": "Change ceiling light",
+   "sheet": "Walk"
+  },
+  {
+   "key": "L",
+   "contexts": [
+    "replay"
+   ],
+   "action": "Loop clip",
+   "sheet": "Replay"
+  },
+  {
+   "key": "F",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Get out of or into the car",
+   "sheet": "Walk",
+   "reads": 2
+  },
+  {
+   "key": "F",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Frame a marked view",
+   "sheet": "Photo"
+  },
+  {
+   "key": "F5",
+   "contexts": [
+    "car"
+   ],
+   "action": "Switch car (GT, crossover, saloon, classic)",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "U",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Freeze street and take photos",
+   "sheet": "Photo",
+   "reads": 2
+  },
+  {
+   "key": "U",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Leave photo mode",
+   "sheet": "Photo"
+  },
+  {
+   "key": "R",
+   "contexts": [
+    "car",
+    "foot"
+   ],
+   "action": "Restart at Anděl",
+   "sheet": "Map",
+   "reads": 3
+  },
+  {
+   "key": "R",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Reset photo view",
+   "sheet": "Photo"
+  },
+  {
+   "key": "R",
+   "contexts": [
+    "title"
+   ],
+   "action": "Continue saved parking",
+   "sheet": "Map"
+  },
+  {
+   "key": "X",
+   "contexts": [
+    "play"
+   ],
+   "action": "Recover to the route",
+   "sheet": "Map",
+   "reads": 1
+  },
+  {
+   "key": "Return",
+   "contexts": [
+    "play"
+   ],
+   "action": "Start, resume or accept",
+   "sheet": "Map",
+   "reads": 2
+  },
+  {
+   "key": "KeypadEnter",
+   "contexts": [
+    "play"
+   ],
+   "action": "Same as Return",
+   "sheet": "Map",
+   "reads": 2
+  },
+  {
+   "key": "Return",
+   "contexts": [
+    "explorer"
+   ],
+   "action": "Select place, or go",
+   "sheet": "Map"
+  },
+  {
+   "key": "KeypadEnter",
+   "contexts": [
+    "explorer"
+   ],
+   "action": "Same as Return",
+   "sheet": "Map"
+  },
+  {
+   "key": "Escape",
+   "contexts": [
+    "play"
+   ],
+   "action": "Pause with the map (also cancels shop choices)",
+   "sheet": "Map",
+   "reads": 6
+  },
+  {
+   "key": "Escape",
+   "contexts": [
+    "photo",
+    "replay",
+    "mixer",
+    "explorer"
+   ],
+   "action": "Back out one step",
+   "sheet": "Map"
+  },
+  {
+   "key": "M",
+   "contexts": [
+    "play",
+    "photo",
+    "replay",
+    "explorer"
+   ],
+   "action": "Open or close the map",
+   "sheet": "Map",
+   "reads": 1
+  },
+  {
+   "key": "P",
+   "contexts": [
+    "play",
+    "photo",
+    "replay",
+    "explorer"
+   ],
+   "action": "Same as M",
+   "sheet": "Map",
+   "reads": 1
+  },
+  {
+   "key": "Tab",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors"
+   ],
+   "action": "Hide or show instruments",
+   "sheet": "Look",
+   "reads": 4
+  },
+  {
+   "key": "Tab",
+   "contexts": [
+    "map",
+    "explorer"
+   ],
+   "action": "Browse the district from the map",
+   "sheet": "Map"
+  },
+  {
+   "key": "Tab",
+   "contexts": [
+    "photo"
+   ],
+   "action": "Hide the photo controls",
+   "sheet": "Photo"
+  },
+  {
+   "key": "Tab",
+   "contexts": [
+    "replay"
+   ],
+   "action": "Normal, half or quarter speed",
+   "sheet": "Replay"
+  },
+  {
+   "key": "Slash",
+   "contexts": [
+    "explorer"
+   ],
+   "action": "Search places",
+   "sheet": "Map",
+   "reads": 1
+  },
+  {
+   "key": "Delete",
+   "contexts": [
+    "explorer"
+   ],
+   "action": "Clear destination",
+   "sheet": "Map",
+   "reads": 2
+  },
+  {
+   "key": "Delete",
+   "contexts": [
+    "title",
+    "map"
+   ],
+   "action": "Forget remembered parking",
+   "sheet": "Map"
+  },
+  {
+   "key": "Home",
+   "contexts": [
+    "map",
+    "explorer"
+   ],
+   "action": "Plan the walk back to the car",
+   "sheet": "Map",
+   "reads": 2
+  },
+  {
+   "key": "J",
+   "contexts": [
+    "play"
+   ],
+   "action": "Route hints on or off",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "K",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cinematic or clear lens",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "V",
+   "contexts": [
+    "play"
+   ],
+   "action": "Sound on or off",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "Y",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle light: afternoon, wet, blue hour, moon",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "Alpha1",
+   "contexts": [
+    "play"
+   ],
+   "action": "Go to a place: 1 to 6 (Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem, K Závěrce)",
+   "sheet": "Map",
+   "reads": 1
+  },
+  {
+   "key": "F2",
+   "contexts": [
+    "play",
+    "replay",
+    "mixer"
+   ],
+   "action": "Mixer open or close",
+   "sheet": "Look",
+   "reads": 4
+  },
+  {
+   "key": "F3",
+   "contexts": [
+    "play"
+   ],
+   "action": "Rain shower on or off",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "F4",
+   "contexts": [
+    "play"
+   ],
+   "action": "Present-day or original light",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "F6",
+   "contexts": [
+    "play"
+   ],
+   "action": "Driver temper: calm, normal, hot",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "F11",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle driving feel: Standard, Arcade, Heavy, Drift",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "F12",
+   "contexts": [
+    "play"
+   ],
+   "action": "Cycle chase-camera feel: Standard, Action, Cinematic, Locked",
+   "sheet": "Car",
+   "reads": 1
+  },
+  {
+   "key": "F7",
+   "contexts": [
+    "play"
+   ],
+   "action": "Street busy level: surveyed, busier, busiest",
+   "sheet": "World",
+   "reads": 1
+  },
+  {
+   "key": "F8",
+   "contexts": [
+    "play"
+   ],
+   "action": "Xbox controller on or off",
+   "sheet": "Look",
+   "reads": 1
+  },
+  {
+   "key": "F9",
+   "contexts": [
+    "car",
+    "foot",
+    "indoors",
+    "replay"
+   ],
+   "action": "Replay last 10 seconds, or leave it",
+   "sheet": "Replay",
+   "reads": 1
+  },
+  {
+   "key": "F10",
+   "contexts": [
+    "play"
+   ],
+   "action": "Lived-in or tidy Anděl",
+   "sheet": "World",
+   "pending": "PR 378",
+   "reads": 1
+  }
+ ]
+}

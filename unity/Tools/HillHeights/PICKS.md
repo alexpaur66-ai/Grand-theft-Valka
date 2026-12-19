@@ -2,6 +2,8 @@
 
 Tasks 71–73 from [issue #7](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7#issuecomment-7776713890). An offline audit of the 28 targets in zone A, route 2,068–2,427 m, compares the measured roofs in [heights.csv](heights.csv) with the house that `Smichov/buildings.py` builds today. It picks four houses where the two differ by 3 m or more. [picks.csv](picks.csv) has one row per target with the reason for every skip.
 
+The audit builds the tile-height house, without the measured tops in `Smichov/data/model-heights.csv`, so its record stays reproducible after the import.
+
 **Not production heights.** Nothing here changes `Survey/facades.json`, the generator, the scene or the bake. Using a row is still the separate geometry decision described in the [README](README.md).
 
 ```
