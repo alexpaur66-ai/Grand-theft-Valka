@@ -80,6 +80,7 @@ Recess is the set-back of the glass behind the footprint.
 | 18 | Nádražní | 0–1.93 | pier | — | 0 | footprint | estimate |
 | 17 | Nádražní, E6 | 0–5.96 | metro passage, unchanged | B Anděl E6 | 11.97 | OSM entrance node 3779187897 (E6, ref U1040S1E6); c4 | mapped position, estimated depth |
 | 16 | Nádražní | 0–8.0, 8.0–9.4, 9.4–20.78 | shop, service, shop | Lípa banka, —, Krok | 0.35 | OSM bank node 287757496 near the south end | estimate |
+| 12 | Nádražní | 0–3.2, 3.2–15.0, 15.0–16.4, 16.4–29.4, 29.4–30.4, 30.4–38.4, 38.4–39.4, 39.4–50.0, 50.0–58.0, 58.0–69.6 | pier, shop, pier, shop, pier, shop, pier, shop, lobby (no house number), pier | —, Řízkárna, —, Křupka, —, Lípa banka, —, Grilovna, —, — | 0, 0.35, 0, 0.35, 0, 0.35, 0, 0.35, lobby, 0 | OSM restaurant node 13435954548 at U 9.3, fast_food nodes 12445455750 at U 24.6 and 12445455749 at U 44.4, bank node 287757494 at U 34.3, office node 10996704397 at U 55.9 (api.openstreetmap.org nodes call 2026-12-19); E7 stair node 4789030269 lies 9.4 m out on the pavement; details in NadrazniRow/ | estimate |
 | 6 | Stroupežnického | 0–6.1, 6.1–12.25 | shop, shop | doma, ULICE | 0.35 | footprint only | estimate |
 | 7 | Stroupežnického | 0–8.0, 8.0–9.4, 9.4–16.0, 16.0–23.81 | shop, service, shop, shop | Krok, —, Mobil Hned, ULICE | 0.35 | footprint only | estimate |
 
@@ -121,6 +122,9 @@ mapped; where the tenant is unknown, the category is a design choice.
 | 9 | Lípa banka | BANKA · BANKOMAT | OSM bank 287757496; the cash machine is design |
 | 10 | doma | BYTOVÉ DOPLŇKY | design, tenant unknown |
 | 11 | ULICE | STREETWEAR | design, tenant unknown |
+| 12 | Řízkárna | ČESKÁ · RAKOUSKÁ KUCHYNĚ | OSM restaurant 13435954548 (austrian;czech) |
+| 13 | Křupka | KUŘE · TAKE-AWAY | OSM fast_food 12445455750 (chicken, takeaway) |
+| 14 | Grilovna | BULKY · TAKE-AWAY | OSM fast_food 12445455749 (burger, takeaway) |
 
 OSM categories were re-read from an `api.openstreetmap.org` map call on
 2026-12-19 (ODbL 1.0); the tenant categories at these bays had not changed
@@ -139,6 +143,14 @@ bottles and cartons. These are original set dressing. The shelf art, aisle
 and prints share tile 5 in the existing AndelShops atlas. The room shading
 and dimmer spill on the paving account for the warm light applied to the
 entire upper portion of this sheet at blue hour.
+
+Shops 12 to 14 (Nádražní south frontage, edge 12, packet W5) have no
+back-wall tile of their own: they borrow the dining wall of shop 6 and carry
+their lettering in a 512 px strip added to the right of the sheet, which is
+now 2560 by 2048 px. No existing row of the sheet moved, so the shader's
+V threshold for interior light is unchanged. Edge 12 has no mapped house
+number, so its office door (lobby, `plaque: null`) draws no plaque. The
+Bays table was prepared in [NadrazniRow](../NadrazniRow/README.md).
 
 ## Opposite Plzeňská row (report only, not changed here)
 
