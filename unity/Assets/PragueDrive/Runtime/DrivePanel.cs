@@ -339,6 +339,7 @@ namespace PragueDrive
             if (Mixing) Mixer(game, b, y);
             else KeyList(game, b, y);
             Stats(game, b, y);
+            Text(x + 677, y + 628, 374, 18, "BUILD  " + BuildStamp.Label, 12, Steel, compact, TextAnchor.MiddleRight);
         }
 
         void KeyList(PragueGame game, float b, float y)
