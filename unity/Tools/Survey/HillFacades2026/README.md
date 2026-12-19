@@ -5,7 +5,7 @@ One row per address (49 rows: 26 Pod Závěrkou, 23 Na Konvářce) in `hill-faca
 ## Honest limits
 - Several addresses share one building (corner houses carry a number on each street), so there are 43 distinct building ids, one of them (Na Konvářce 22, `2917`) a node with no building. 47 of 49 rows are in game; Na Konvářce 1/2 are outside the game area.
 - Labels were set by wording: `unknown` when the source note says so, `estimated` when it says about/roughly/probably, otherwise `seen`. Treat `seen` as "read off a 2023 mesh view or the March 2025 aerial photo", not as a measurement.
-- Colour is read off a mesh texture (summer 2023), so it is `estimated`. Door side is mostly `unknown`: doors and gates are not readable in the mesh. 17 houses still need a Street View look, see `needs_street_view`.
+- Colour is read off a mesh texture (summer 2023), so it is `estimated`. Door side is mostly `unknown`: doors and gates are not readable in the mesh. 19 rows are flagged as still needing a Street View look, see `needs_street_view`.
 - Match confidence is per image. Low-confidence images are not listed as evidence.
 - One spot check against the aerial overlay (Na Konvářce 16: hip roof, flat box at north end) agreed. The rest are not re-verified.
 
