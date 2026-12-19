@@ -106,6 +106,7 @@ Stop the saloon and press **F** to get out. At the driver's door, back up along 
 | C, E aboard the tram | Switch seats, request a stop or step off at the destination |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
 | F4 | Switch between present-day light (the default) and the original light |
+| F12 | Cycle picture quality Low, High (default), Ultra; `--prague-quality=Low\|High\|Ultra` starts a player in one |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |

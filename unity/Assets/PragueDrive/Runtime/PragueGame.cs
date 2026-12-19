@@ -112,6 +112,7 @@ namespace PragueDrive
         VolumeProfile film;
         PragueAtmosphere atmosphere;
         PresentLook present;
+        QualityPreset quality;
         ShelterLight shelterLight;
         CoveredBay garageBay;
         StreetShower shower;
@@ -265,6 +266,7 @@ namespace PragueDrive
             RenderSettings.skybox = sky;
             atmosphere = new PragueAtmosphere(sun);
             present = new PresentLook(film, atmosphere);
+            quality = new QualityPreset();
         }
 
         static TextAsset Data(string id) => Resources.Load<TextAsset>("Smichov/" + id)
@@ -961,6 +963,7 @@ namespace PragueDrive
                 Show(cameraData.renderPostProcessing ? "Cinematic lens" : "Clear lens");
             }
             if (Input.GetKeyDown(KeyCode.F4)) Show(present.Toggle());
+            if (Input.GetKeyDown(KeyCode.F12)) Show("Picture quality: " + quality.Cycle());
             for (int i = 0; i < Destinations.Length; i++)
             {
                 if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) continue;
@@ -1290,6 +1293,7 @@ namespace PragueDrive
             skids?.Dispose();
             shelterLight?.Dispose();
             present?.Dispose();
+            quality?.Dispose();
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();
