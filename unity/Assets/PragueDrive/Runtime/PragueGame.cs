@@ -109,6 +109,7 @@ namespace PragueDrive
         Material sky;
         VolumeProfile film;
         PragueAtmosphere atmosphere;
+        PresentLook present;
         ShelterLight shelterLight;
         CoveredBay garageBay;
         StreetShower shower;
@@ -261,6 +262,7 @@ namespace PragueDrive
             sky.SetTexture("_ValleyAtlas", valley);
             RenderSettings.skybox = sky;
             atmosphere = new PragueAtmosphere(sun);
+            present = new PresentLook(film, atmosphere);
         }
 
         static TextAsset Data(string id) => Resources.Load<TextAsset>("Smichov/" + id)
@@ -377,7 +379,7 @@ namespace PragueDrive
                             cabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/Track").text);
                             returnCabinTrack = new TramCabinTrack(Resources.Load<TextAsset>("Transit/ReturnTrack").text);
                             Places.Find("");
-                            Status = "Preparing the Vltava GT";
+                            Status = "Preparing the cars";
                             break;
                         case 10:
                             vltava = new GtView(art, transform);
@@ -385,6 +387,7 @@ namespace PragueDrive
                             skids = new GtSkidView(transform, ground);
                             ResetTo(Map.Starts[0]);
                             LoadParkingMemory();
+                            StartInPresentDayCar();
                             rig.Opening(Ride);
                             Status = "Anděl";
                             break;
@@ -950,6 +953,7 @@ namespace PragueDrive
                 cameraData.renderPostProcessing = !cameraData.renderPostProcessing;
                 Show(cameraData.renderPostProcessing ? "Cinematic lens" : "Clear lens");
             }
+            if (Input.GetKeyDown(KeyCode.F4)) Show(present.Toggle());
             for (int i = 0; i < Destinations.Length; i++)
             {
                 if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) continue;
@@ -1271,6 +1275,7 @@ namespace PragueDrive
             shower?.Dispose();
             skids?.Dispose();
             shelterLight?.Dispose();
+            present?.Dispose();
             atmosphere?.Dispose();
             flats?.Dispose();
             crowd?.Dispose();

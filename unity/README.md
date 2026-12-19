@@ -1,6 +1,6 @@
 # Prague Drive · Smíchov
 
-Start the orange 1974 Vltava GT at Anděl and drive west along Plzeňská. Turn onto Radlická, pass Křížová and climb Na Konvářce to Pod Děvínem. The gold line on the map is a suggestion. You can steer onto the pavement, visit side streets, turn around or start on the hill. At the outer boundary the car returns to the route.
+The game is set in present-day Prague. Start in the crossover at Anděl and drive west along Plzeňská. Hold **Space** to stop and press **F5** to change to the city saloon or the orange 1974 Vltava GT, kept as a classic. Turn onto Radlická, pass Křížová and climb Na Konvářce to Pod Děvínem. The gold line on the map is a suggestion. You can steer onto the pavement, visit side streets, turn around or start on the hill. At the outer boundary the car returns to the route.
 
 **Unity 6.3 LTS trial** · Windows x64 Mono · [Windows handoff](../docs/WINDOWS.md) · [Route and grade](../docs/maps/Smichov-drive.pdf) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
 
@@ -103,6 +103,7 @@ Stop the saloon and press **F** to get out. At the driver's door, back up along 
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
 | C, E aboard the tram | Switch seats, request a stop or step off at the destination |
 | K, Tab, V | Toggle cinematic effects, instruments or sound |
+| F4 | Switch between present-day light (the default) and the original light |
 | M, P or Esc | Pause with the map, controls, sound and exit |
 | M then Tab | Browse the district and set a destination without moving |
 | 1–6 | Anděl, Radlická, Křížová, Na Konvářce, Pod Děvínem and K Závěrce |

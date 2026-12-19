@@ -179,7 +179,7 @@ namespace PragueDrive
             Text(x + 22, y + 40, 312, 76, "PRAGUE DRIVE", 56, Cream, display);
             string subtitle = resume ? game.ParkingStreet : "Anděl to Pod Děvínem";
             Text(x + 26, y + 114, 304, 29, subtitle, subtitle.Length > 25 ? 19 : 23, Cream, regular);
-            Text(x + 26, y + 147, 137, 24, resume ? game.ParkingVehicleName : "1974 Vltava GT", 16, Steel);
+            Text(x + 26, y + 147, 137, 24, resume ? game.ParkingVehicleName : game.CarName, 16, Steel);
             Rect weather = new Rect(x + 168, y + 144, 156, 31);
             Text(weather.x, weather.y, weather.width, weather.height, "Y    " + game.Weather, 17,
                 weather.Contains(Event.current.mousePosition) ? Cream : Gold, compact, TextAnchor.MiddleRight);

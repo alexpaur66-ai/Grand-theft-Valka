@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the real PresentLook.cs and PragueAtmosphere.cs against small
+       UnityEngine and URP stand-ins whose members copy the URP 6000.3
+       signatures, then checks the switch and the restore on exit.
+       Run it with and without the original-look flag (commands in
+       ../README.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Nullable>disable</Nullable>
+    <AssetsRoot Condition="'$(AssetsRoot)' == ''">../../../../Assets</AssetsRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(AssetsRoot)/PragueDrive/Atmosphere/PresentLook.cs" />
+    <Compile Include="$(AssetsRoot)/PragueDrive/Atmosphere/PragueAtmosphere.cs" />
+    <Compile Include="$(AssetsRoot)/PragueDrive/Atmosphere/LampField.cs" />
+    <Compile Include="$(AssetsRoot)/PragueDrive/Packs/MeshPack.cs" />
+    <Compile Include="../../Morning/Check/UnityStub.cs" />
+  </ItemGroup>
+</Project>
