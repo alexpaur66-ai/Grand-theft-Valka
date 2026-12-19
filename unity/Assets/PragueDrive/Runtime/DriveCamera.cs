@@ -15,7 +15,7 @@ namespace PragueDrive
         float lastSpeed, kick;
         ChaseFeel feel = ChaseFeel.Standard;
 
-        /// <summary>Chase-camera feel preset (F12). Standard is the camera as built.</summary>
+        /// <summary>Chase-camera feel preset (]). Standard is the camera as built.</summary>
         public ChaseFeel Feel { get => feel; set => feel = value.Name == null ? ChaseFeel.Standard : value; }
 
         public bool Hood => view == 2;

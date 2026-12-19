@@ -100,7 +100,7 @@ Stop the saloon and press **F** to get out. At the driver's door, back up along 
 | F3 | Start or stop a shower with rain sounds and softer tyre grip |
 | F6 | Change how city drivers react to you: calm, normal or hot. Hit cars shove, stop and honk |
 | F7 | Cycle how busy the streets are, people and cars: surveyed, busier (default) or busiest |
-| F11, F12 | Cycle how the car drives (Standard, Arcade, Heavy, Drift) and how the chase camera follows (Standard, Action, Cinematic, Locked). Both change at once, mid-drive, and are remembered |
+| [ and ] | Cycle how the car drives (Standard, Arcade, Heavy, Drift) and how the chase camera follows (Standard, Action, Cinematic, Locked). Both change at once, mid-drive, and are remembered |
 | F | Leave a stopped car or get back in through either clear door |
 | E on foot | Open the car door, use a bench, enter a flat, use an object or catch the tram |
 | C, E aboard the tram | Switch seats, request a stop or step off at the destination |

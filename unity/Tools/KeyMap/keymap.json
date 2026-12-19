@@ -696,7 +696,7 @@
    "reads": 1
   },
   {
-   "key": "F11",
+   "key": "LeftBracket",
    "contexts": [
     "play"
    ],
@@ -705,7 +705,7 @@
    "reads": 1
   },
   {
-   "key": "F12",
+   "key": "RightBracket",
    "contexts": [
     "play"
    ],

@@ -34,8 +34,8 @@ Mouse: drag the left button to look around, scroll to zoom.
 - `N` Radio next track
 - `L` Headlamps
 - `F5` Switch car (GT, crossover, saloon, classic)
-- `F11` Cycle driving feel: Standard, Arcade, Heavy, Drift
-- `F12` Cycle chase-camera feel: Standard, Action, Cinematic, Locked
+- `LeftBracket` Cycle driving feel: Standard, Arcade, Heavy, Drift
+- `RightBracket` Cycle chase-camera feel: Standard, Action, Cinematic, Locked
 
 **Walk**
 

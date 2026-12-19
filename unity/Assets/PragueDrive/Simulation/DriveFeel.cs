@@ -4,7 +4,7 @@ namespace PragueDrive
     /// A driving-feel preset: plain multipliers on the existing model, so the
     /// Standard preset (every value 1, damping 0) leaves DriveModel bit for bit
     /// as it was. Every number is a design value chosen for feel, not a
-    /// measurement of a real car. The player cycles the presets in game (F11).
+    /// measurement of a real car. The player cycles the presets in game ([).
     /// </summary>
     public readonly struct DriveFeel
     {

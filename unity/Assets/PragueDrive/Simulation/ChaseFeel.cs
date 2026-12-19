@@ -3,7 +3,7 @@ namespace PragueDrive
     /// <summary>
     /// A chase-camera preset: offsets from the built-in chase and high-chase
     /// views, so Standard (all zero) is the camera exactly as built. The
-    /// camera cycles them with F12. Values are design choices for feel.
+    /// camera cycles them with ]. Values are design choices for feel.
     /// </summary>
     public readonly struct ChaseFeel
     {

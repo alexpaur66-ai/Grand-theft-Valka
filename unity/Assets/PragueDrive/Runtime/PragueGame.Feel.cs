@@ -3,7 +3,7 @@ using UnityEngine;
 namespace PragueDrive
 {
     // Driving and chase-camera feel presets, live-switchable so the owner can
-    // pick by driving. F11 cycles how the car drives, F12 how the chase camera
+    // pick by driving. [ cycles how the car drives, ] how the chase camera
     // follows. The choice is kept for later sessions.
     public sealed partial class PragueGame
     {
@@ -11,13 +11,13 @@ namespace PragueDrive
 
         void FeelKeys()
         {
-            if (Input.GetKeyDown(KeyCode.F11))
+            if (Input.GetKeyDown(KeyCode.LeftBracket))
             {
                 Car.Feel = DriveFeel.Next(Car.Feel);
                 SaveFeel();
                 Show("Driving feel   /   " + Car.Feel.Name + "  ·  " + Car.Feel.Note);
             }
-            if (rig != null && Input.GetKeyDown(KeyCode.F12))
+            if (rig != null && Input.GetKeyDown(KeyCode.RightBracket))
             {
                 rig.Feel = ChaseFeel.Next(rig.Feel);
                 SaveFeel();
