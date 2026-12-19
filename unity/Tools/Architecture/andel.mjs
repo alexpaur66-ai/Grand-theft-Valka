@@ -155,36 +155,56 @@ function belt(ring,y0,y1,setBack,lip,body,edge,underside){
 }
 
 function office(f,y0,y1){
-  if(f.crest==null)return cladding(f,y0,y1)
-  const {w,front,bar}=f
-  const count=Math.max(1,Math.round(w/1.39))
+  if(clad(f))return cladding(f,y0,y1)
+  const {w,a,front,bar}=f
+  const hero=f.crest!=null
+  const spine=a[1]<-32&&a[1]>-44&&y0>=17&&a[0]<-7&&a[0]>-21
+  const count=Math.max(1,Math.round(w/(hero?1.39:1.75)))
   const span=w/count
-  front(plate,0x304852,0,w,y0,y1,0)
+  const rail=hero?bronze:teal
+  const cap=hero?pale:steel
+  front(plate,spine?0x566268:hero?0x304852:0x273b44,0,w,y0,y1,0)
   if(w<.36)return
   for(let i=0;i<count;i++){
     const u=i*span,v=u+span
     const tint=Math.floor(220+rnd()*36)*0x10101
-    const sill=y0+.16
-    const head=y1-.15
-    const uv=glassUV(f,u,v,sill,head,true)
+    const sill=y0+(hero?.16:.33)
+    const head=y1-(hero?.15:.37)
+    const uv=glassUV(f,u,v,sill,head,hero)
     front(mirror,tint,u,v,sill,head,.016,uv)
-    const brim=i%3===1?.123:.069
-    bar(metal,bronze,u-.024,u+.024,y0,y1,.004,brim)
-    front(metal,pale,u-.016,u-.002,y0,y1,brim+.006)
+    if(!hero&&rnd()<.17){
+      const bottom=head-.15-.82*rnd()
+      front(plate,spine?0x777973:0x758384,u,v,bottom,head,.021)
+      front(metal,0xb6b8ad,u,v,bottom,bottom+.033,.026)
+    }
+    if(hero||w<35||i%3===0){
+      const brim=i%3===1&&hero?.123:.069
+      bar(metal,rail,u-.024,u+.024,y0,y1,.004,brim)
+      front(metal,cap,u-.016,u-.002,y0,y1,brim+.006)
+    }else front(plate,graphite,u-.021,u+.021,y0,y1,.029)
   }
-  bar(metal,0x3e4549,0,w,y0+.09,y0+.153,.001,.108)
-  front(metal,0xd3d9db,0,w,y0+.119,y0+.148,.111)
-  front(metal,0xaab3b6,0,w,y1-.16,y1-.126,.029)
-  front(metal,0x415965,0,w,y1-.66,y1-.631,.033)
+  if(hero){
+    bar(metal,0x3e4549,0,w,y0+.09,y0+.153,.001,.108)
+    front(metal,0xd3d9db,0,w,y0+.119,y0+.148,.111)
+    front(metal,0xaab3b6,0,w,y1-.16,y1-.126,.029)
+    front(metal,0x415965,0,w,y1-.66,y1-.631,.033)
+  }else{
+    front(metal,0x788f93,0,w,y0+.258,y0+.304,.029)
+    front(metal,0x5c737c,0,w,y1-.342,y1-.291,.029)
+  }
 }
 
-// The clad blocks beside the glass corner: the Plzeňská west block and the
-// Nádražní wing. Photos c7 (2020) and c11 (2013) in the photo-mismatch
-// table (rows 5 and 6) show light-grey ribbed cladding, ribbon windows in
+// The clad blocks behind the glass corner ("west block" and "Nádražní
+// wing" in rows 5 and 6 of the Anděl photo-mismatch table). Photos c7
+// (2020) and c11 (2013) show light-grey ribbed cladding, ribbon windows in
 // silver frames and dark louvred balcony trays, with glass only on the
 // rounded corner. Every size here is an estimate from photo proportions.
+// The west return of the Plzeňská glass, facing Stroupežnického, keeps the
+// earlier glass grid: c8 shows the glass running to the synagogue and no
+// dated photo shows that face.
+const clad=f=>f.crest==null&&!(f.n[0]<-.8&&Math.max(f.a[1],f.b[1])>-37.5)
 const cladRnd=randomSequence(344)
-const clad=0xc0c5c4,rib=0xd3d7d6,lining=0xe2e5e4,sash=0xd0d5d6,trayBody=0x3f4649,louvre=0x586063
+const panelGrey=0xc0c5c4,rib=0xd3d7d6,lining=0xe2e5e4,sash=0xd0d5d6,trayBody=0x3f4649,louvre=0x586063
 function cladding(f,y0,y1){
   const {w,front,bar,cap}=f
   // The corner's glass tints and UV offsets come from the shared sequence.
@@ -193,12 +213,12 @@ function cladding(f,y0,y1){
   const ribs=(a,b)=>{for(let y=a+.07;y<b-.03;y+=.115)front(plate,rib,0,w,y,y+.035,.012)}
   // Short returns and notches stay blank, like the ribbed pier beside the corner.
   if(w<5){
-    front(plate,clad,0,w,y0,y1,0)
+    front(plate,panelGrey,0,w,y0,y1,0)
     if(w>=.36)ribs(y0+.16,y1)
   }else{
     const sill=y0+.95,head=y1-.42,set=-.07
-    front(plate,clad,0,w,y0,sill,0)
-    front(plate,clad,0,w,head,y1,0)
+    front(plate,panelGrey,0,w,y0,sill,0)
+    front(plate,panelGrey,0,w,head,y1,0)
     ribs(y0+.16,sill-.06)
     ribs(head+.05,y1)
     cap(plate,lining,0,w,sill,set,0)
