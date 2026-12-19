@@ -72,9 +72,9 @@ Then run `python3 unity/Tools/metadata.py --write`. If another appended group la
 
 ## Since the pair shipped (#361)
 
-`Promenades.csv` on main already ends with the two `rows.csv` rows. The check used to append them again, so a second, identical pair stood on the same spot. When the observer walked past, the real pair (221, 222) could no longer step aside the way it does in the game, because each member's refuge was taken by its twin. That gave 12,369 (60 Hz) and 29,688 (144 Hz) differing states, all on residents 221 and 222 and none on the 221 older residents. The 10 Hz runs showed no difference; why the coarse step avoids it was not traced.
+`Promenades.csv` on main already ends with the two `rows.csv` rows. The check used to append them again, so a second, identical pair stood on the same spot. When the observer walked past, the real pair (221, 222) gave way differently than in the game, with its twin standing on the same spot (the exact yield path that diverges was not traced). That gave 12,369 (60 Hz) and 29,688 (144 Hz) differing states, all on residents 221 and 222 and none on the 221 older residents. The 10 Hz runs showed no difference; why the coarse step avoids it was not traced.
 
-The check now detects the installed pair: its baseline is the table without the two rows and the merged table is the table as shipped. The game's behaviour was not changed. In the shipped table the pair steps aside for the passing walker (up to about 0.95 m in the sampled frames) and goes back to its spot, which is the same give-way every other pavement resident does.
+The check now detects the installed pair: its baseline is the table without the two rows and the merged table is the table as shipped. The game's behaviour was not changed. In the shipped table the pair steps aside for the passing walker (up to about 0.95 m in the sampled frames) and goes back to its spot.
 
 ## Not done / open
 
