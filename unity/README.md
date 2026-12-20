@@ -4,7 +4,7 @@ The game is set in present-day Prague. Start in the crossover at Anděl and driv
 
 **Unity 6.3 LTS trial** · Windows x64 Mono · [Windows handoff](../docs/WINDOWS.md) · [Route and grade](../docs/maps/Smichov-drive.pdf) · [Open work](https://github.com/alexpaur66-ai/Grand-theft-Valka/issues/7)
 
-This checkout contains the project source and baked resources. A licensed Unity import, Play mode and the first Windows player test are still pending. The browser game at the repository root has a separate map and controls.
+This checkout contains the project source and baked resources. The first Windows x64 player built on Unity 6000.3.30f1 on 2026-12-17: all three assemblies compiled with 0 errors and 0 C# warnings, and the built-in smoke test passed with 0 runtime errors. Eight shader warnings about potentially uninitialized variables remain. Frame times with vsync off and the manual play tests (uphill, wet return, on foot) are still pending. The browser game at the repository root has a separate map and controls.
 
 ## Open the project
 

@@ -1,6 +1,6 @@
 # Windows handoff for the setup agent
 
-The Unity source and baked Smíchov district are on [main](https://github.com/alexpaur66-ai/Grand-theft-Valka). The first licensed editor import, Windows build and native playtest are pending. The repository ZIP contains source. The HTML game has a separate map.
+The Unity source and baked Smíchov district are on [main](https://github.com/alexpaur66-ai/Grand-theft-Valka). The first Windows build succeeded on 2026-12-17 (see [the plan](PLAN.md#next-playtest)). Frame times and the manual playtests are pending. The repository ZIP contains source. The HTML game has a separate map.
 
 ## Hand this to the agent on the Windows PC
 
