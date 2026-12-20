@@ -45,10 +45,23 @@ def cells(tile, pitch):
     return sh.box(a.ravel(),b.ravel(),np.minimum(a+pitch,e).ravel(),np.minimum(b+pitch,n).ravel())
 
 
+def areas_only(shape):
+    """Keep the polygons of an overlay result.
+
+    A layer that touches a tile only along its border (grass beside paving
+    that stops at an older edge) adds zero-area lines or points, and GEOS
+    refuses that mixed-dimension collection as overlay input.
+    """
+    if shape.geom_type != 'GeometryCollection':
+        return shape
+    parts = sh.get_parts(shape)
+    return sh.multipolygons(sh.get_parts(parts[sh.get_dimensions(parts) == 2]))
+
+
 def triangles(shape, tile, near, *, refine=True):
     # Clip to the imprinted height field. All types share the same cell
     # boundaries at their seams. Constrained triangulation preserves holes.
-    crop = sh.intersection(shape, sh.box(*tile), grid_size=STEP)
+    crop = areas_only(sh.intersection(shape, sh.box(*tile), grid_size=STEP))
     if crop.area < .00001:
         return None
     if refine and corridor.active(tile):
