@@ -1,0 +1,56 @@
+{
+ "id": "plachty-layby",
+ "name": "Jindřicha Plachty lay-by",
+ "x": 321.001,
+ "z": -145.998,
+ "yaw": -96.127,
+ "width": 2.2,
+ "length": 6.0,
+ "either_direction": false,
+ "start": [
+  331.202,
+  -147.327,
+  -96.127
+ ],
+ "clear_kerb_m": 7.703,
+ "end_gap_to_parked_m": 0.852,
+ "slack_m": {
+  "Gt": {
+   "side": 0.185,
+   "end": 0.88
+  },
+  "Crossover": {
+   "side": 0.185,
+   "end": 0.88
+  },
+  "Saloon": {
+   "side": 0.185,
+   "end": 0.85
+  }
+ },
+ "neighbours": {
+  "behind": {
+   "station_m": 358.36,
+   "model": "saloon"
+  },
+  "ahead": {
+   "station_m": 370.66,
+   "model": "estate"
+  }
+ },
+ "osm_way": 1425264147,
+ "zone": "purple",
+ "street": "Jindřicha Plachty",
+ "station_m": [
+  361.44,
+  367.58
+ ],
+ "source": "PR #342 f584a5a unity/Tools/Smichov/ReturnParking/layout.json sha256 29aaa10311db973793d9f367db7bd83b15a48a6ac8b6e8bb627b3f7c06210e92",
+ "design_values": {
+  "width_m": 2.2,
+  "length_m": 6.0,
+  "start_behind_m": 10.0,
+  "start_left_m": 2.41
+ },
+ "legal_direction": "westbound only (one-way in OSM per PR #324); kerb on the right"
+}
