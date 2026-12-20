@@ -1,0 +1,231 @@
+{
+ "about": "Lamp posts on the #324 footway and two door lenses at the #337 corner. Positions are design estimates: the route legs carry lit=yes in OSM, but no highway=street_lamp node is mapped on them (osm-evidence.json).",
+ "frame": "game metres, +X east, +Z north; yaw 0 = lamp arm points north",
+ "pins": {
+  "route": "9d8869cf7558a31d6b1a91f5b93f890b7fb83f3c",
+  "grade": "4aa8b4a407de651d0566eaf756b90dfa2c3c7e83",
+  "markings": "f3c67f2ea44784c10e17d8f91984ce1664ec8988",
+  "houses": "b0830f57576e3f8bac4cb3cfe4580cad6946cd7f",
+  "corner": "e71cffd86841ef81bded9fa684823f21768718a2"
+ },
+ "placed": [
+  {
+   "kind": "street_lamp",
+   "s": 16.0,
+   "side": "right",
+   "x": 161.338,
+   "z": -38.842,
+   "yaw": 351.227,
+   "road_edge_gap_m": 0.144,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 48.0,
+   "side": "right",
+   "x": 192.964,
+   "z": -33.961,
+   "yaw": 351.227,
+   "road_edge_gap_m": 0.145,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 112.0,
+   "side": "right",
+   "x": 223.56,
+   "z": -57.918,
+   "yaw": 81.412,
+   "road_edge_gap_m": 0.148,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 136.0,
+   "side": "left",
+   "x": 233.571,
+   "z": -80.678,
+   "yaw": 261.412,
+   "road_edge_gap_m": 0.148,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 176.0,
+   "side": "right",
+   "x": 259.041,
+   "z": -93.875,
+   "yaw": 352.084,
+   "road_edge_gap_m": 0.148,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 208.0,
+   "side": "right",
+   "x": 290.736,
+   "z": -89.468,
+   "yaw": 352.084,
+   "road_edge_gap_m": 0.149,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 240.0,
+   "side": "right",
+   "x": 322.431,
+   "z": -85.061,
+   "yaw": 352.084,
+   "road_edge_gap_m": 0.149,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 276.0,
+   "side": "left",
+   "x": 350.72,
+   "z": -90.907,
+   "yaw": 260.618,
+   "road_edge_gap_m": 0.169,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 304.0,
+   "side": "right",
+   "x": 347.589,
+   "z": -119.804,
+   "yaw": 80.618,
+   "road_edge_gap_m": 0.175,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 342.0,
+   "side": "left",
+   "x": 343.875,
+   "z": -148.618,
+   "yaw": 353.873,
+   "road_edge_gap_m": 0.152,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 368.0,
+   "side": "right",
+   "x": 317.33,
+   "z": -144.93,
+   "yaw": 173.873,
+   "road_edge_gap_m": 0.153,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 400.0,
+   "side": "right",
+   "x": 285.513,
+   "z": -148.345,
+   "yaw": 173.873,
+   "road_edge_gap_m": 0.155,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 432.0,
+   "side": "right",
+   "x": 253.696,
+   "z": -151.76,
+   "yaw": 173.873,
+   "road_edge_gap_m": 0.156,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 464.0,
+   "side": "left",
+   "x": 222.903,
+   "z": -162.857,
+   "yaw": 350.949,
+   "road_edge_gap_m": 0.145,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 496.0,
+   "side": "right",
+   "x": 190.271,
+   "z": -161.422,
+   "yaw": 170.949,
+   "road_edge_gap_m": 0.19,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 528.0,
+   "side": "left",
+   "x": 159.7,
+   "z": -172.925,
+   "yaw": 350.949,
+   "road_edge_gap_m": 0.148,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 560.0,
+   "side": "right",
+   "x": 127.068,
+   "z": -171.491,
+   "yaw": 170.949,
+   "road_edge_gap_m": 0.185,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 584.0,
+   "side": "left",
+   "x": 105.126,
+   "z": -183.584,
+   "yaw": 345.126,
+   "road_edge_gap_m": 0.127,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  },
+  {
+   "kind": "street_lamp",
+   "s": 624.0,
+   "side": "right",
+   "x": 86.793,
+   "z": -156.585,
+   "yaw": 246.978,
+   "road_edge_gap_m": 0.157,
+   "evidence": "estimate: legs tagged lit=yes, no mapped post"
+  }
+ ],
+ "doors": [
+  {
+   "kind": "door_lens",
+   "door": "shop",
+   "x": 343.611,
+   "z": -139.494,
+   "yaw": 173.65,
+   "landing": [
+    343.639,
+    -139.741
+   ],
+   "width": 0.8,
+   "evidence": "design: #337 door position, lamp itself not mapped"
+  },
+  {
+   "kind": "door_lens",
+   "door": "house",
+   "x": 344.738,
+   "z": -128.408,
+   "yaw": 80.08,
+   "landing": [
+    344.998,
+    -128.363
+   ],
+   "width": 0.8,
+   "evidence": "design: #337 door position, lamp itself not mapped"
+  }
+ ]
+}
