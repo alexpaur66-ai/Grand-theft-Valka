@@ -1,0 +1,19 @@
+PASS non-yielding 50 km/h stream, 4 s headway: nobody steps out (crossings 0, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.24 mm, min walker gap 5.434 m)
+PASS non-yielding stream, 14 s headway: crossings in the gaps only (crossings 12, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.25 mm, min walker gap 1.012 m)
+PASS yielding GT stream, 6 s headway: cars stop, walkers cross, traffic continues (crossings 6, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.25 mm, min walker gap 1.012 m, 9 cars stopped)
+PASS yielding saloon stream, 6 s headway: cars stop, walkers cross, traffic continues (crossings 6, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.25 mm, min walker gap 1.012 m, 9 cars stopped)
+PASS late braking from 36 km/h, 10.5 m before the line: car stops at 4.52 s, first step-out at 4.53 s (crossings 2, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.25 mm, min walker gap 1.013 m)
+PASS aborted start: walker 0.30 m past the kerb, non-yielding car 9 m from the stripes at 43 km/h -> walker returns (crossings 2, aborts 1, conflicts 0, walker on road outside crossing 0, max move per tick 11.25 mm, min walker gap 1.013 m)
+PASS negative control: a walker who ignores that car is struck in the same scenario
+PASS car parked on the stripes for 60 s: no crossing starts (crossings 0, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.24 mm, min walker gap 5.434 m)
+PASS 30/60/144 Hz: crossings 4/6/6, conflicts 0, max move per 120 Hz tick 11.25 mm
+PASS no pop-in: largest move per tick 11.25 mm <= walking pace 11.35 mm
+PASS pause: zero, negative and NaN frames leave every walker bit-identical
+PASS stalled 0.25 s frames match 30 x 1/120 s ticks (max difference 0.000 mm)
+PASS a 5 s hitch is clamped to 0.25 s: largest move 0.000 m
+PASS F9: restoring a snapshot and replaying 10 s gives bit-identical walkers
+PASS rain from 40 s to 100 s: crossings 6, aborts 0, conflicts 0, walker on road outside crossing 0, max move per tick 11.25 mm, min walker gap 1.012 m; waiting umbrella edge 0.150 m behind the kerb
+PASS rain crossing budget 8.00 s vs dry 6.53 s (slower pace, longer margin)
+PASS travel: re-seed only when the player lands 80 m or more away; nearby arrival keeps every walker
+PASS allocation: 0 B over 100,000 frames with Step, Occupied and Capture
+18 passed, 0 failed
