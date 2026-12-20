@@ -1,0 +1,305 @@
+{
+ "pinned": {
+  "coachwork": {
+   "pr": 308,
+   "head": "2cbda4508690eab20292ef24168eb5029263ac71",
+   "path": "unity/Tools/PlayerSaloon/Coachwork"
+  },
+  "cabin": {
+   "pr": 311,
+   "head": "4001b7a55ba7cc46e4e09fb71337722cfaeebdf3",
+   "path": "unity/Tools/PlayerSaloon/Cabin",
+   "cabin_sha256": "a8af19962d2ba7f711b4bd51446765e3eb7eb425692b34a76459d8db1ed408e1"
+  }
+ },
+ "texture": "PlayerSaloon/Finish",
+ "atlas_sha256": "e59a62706a3d424e604d2633f75f61ab2bd69637052aff1ee80c2afc85c25944",
+ "cabin_source_sha256": "a8af19962d2ba7f711b4bd51446765e3eb7eb425692b34a76459d8db1ed408e1",
+ "cabin_finished_sha256": "b2d7938a50ce8f39a3d81c81a039a0b48e14dcf39248c98daf4bef0d17153a1c",
+ "stats": {
+  "Trim": {
+   "triangles_in": 4130,
+   "triangles_out": 4706,
+   "splits": 192,
+   "clipped_vertices": 0
+  },
+  "TrimMetal": {
+   "triangles_out": 420
+  },
+  "wheel": {
+   "triangles_in": 876,
+   "triangles_out": 876,
+   "splits": 0,
+   "clipped_vertices": 0
+  },
+  "pedalClutch": {
+   "triangles_in": 24,
+   "triangles_out": 24,
+   "splits": 0,
+   "clipped_vertices": 0
+  },
+  "pedalBrake": {
+   "triangles_in": 24,
+   "triangles_out": 24,
+   "splits": 0,
+   "clipped_vertices": 0
+  },
+  "pedalThrottle": {
+   "triangles_in": 24,
+   "triangles_out": 24,
+   "splits": 0,
+   "clipped_vertices": 0
+  }
+ },
+ "cabin_source_matches_pin": true,
+ "passed_through_identical": {
+  "Markings": true,
+  "Mirror": true,
+  "Glass": true,
+  "needleSpeed": true,
+  "needleFuel": true,
+  "needleTemp": true
+ },
+ "geometry": {
+  "Trim": {
+   "area_m2": 19.13141,
+   "area_rel_change": 3.71e-16,
+   "bounds_max_shift_m": 0.0
+  },
+  "wheel": {
+   "area_m2": 0.11189,
+   "area_rel_change": 0.0,
+   "bounds_max_shift_m": 0.0
+  },
+  "pedalClutch": {
+   "area_m2": 0.01556,
+   "area_rel_change": 0.0,
+   "bounds_max_shift_m": 0.0
+  },
+  "pedalBrake": {
+   "area_m2": 0.01966,
+   "area_rel_change": 0.0,
+   "bounds_max_shift_m": 0.0
+  },
+  "pedalThrottle": {
+   "area_m2": 0.01367,
+   "area_rel_change": 0.0,
+   "bounds_max_shift_m": 0.0
+  }
+ },
+ "mean_colour_max_rel_change": {
+  "Trim": 0.0037,
+  "wheel": 0.0083,
+  "pedalClutch": 0.0068,
+  "pedalBrake": 0.0074,
+  "pedalThrottle": 0.0063
+ },
+ "texels_per_metre": {
+  "carpet": {
+   "design": 256.0,
+   "min": 237.1,
+   "median": 256.0,
+   "max": 256.0
+  },
+  "dash": {
+   "design": 512.0,
+   "min": 430.5,
+   "median": 512.0,
+   "max": 512.0
+  },
+  "headliner": {
+   "design": 400.0,
+   "min": 399.7,
+   "median": 399.9,
+   "max": 400.0
+  },
+  "metal": {
+   "design": 512.0,
+   "min": 422.9,
+   "median": 496.3,
+   "max": 512.0
+  },
+  "rubber": {
+   "design": 640.0,
+   "min": 533.5,
+   "median": 615.1,
+   "max": 640.0
+  },
+  "vinyl": {
+   "design": 512.0,
+   "min": 488.9,
+   "median": 511.6,
+   "max": 512.0
+  },
+  "weave": {
+   "design": 640.0,
+   "min": 629.1,
+   "median": 639.8,
+   "max": 640.0
+  }
+ },
+ "mip_bleed": [
+  {
+   "level": 0,
+   "texel_footprint": 1,
+   "max_abs_linear": 0.0,
+   "max_abs_8bit": 0.0
+  },
+  {
+   "level": 1,
+   "texel_footprint": 2,
+   "max_abs_linear": 0.0,
+   "max_abs_8bit": 0.0
+  },
+  {
+   "level": 2,
+   "texel_footprint": 4,
+   "max_abs_linear": 0.0,
+   "max_abs_8bit": 0.0
+  },
+  {
+   "level": 3,
+   "texel_footprint": 8,
+   "max_abs_linear": 0.0,
+   "max_abs_8bit": 0.0
+  },
+  {
+   "level": 4,
+   "texel_footprint": 16,
+   "max_abs_linear": 0.0,
+   "max_abs_8bit": 0.0
+  },
+  {
+   "level": 5,
+   "texel_footprint": 32,
+   "max_abs_linear": 0.15948,
+   "max_abs_8bit": 24.64
+  },
+  {
+   "level": 6,
+   "texel_footprint": 64,
+   "max_abs_linear": 0.21751,
+   "max_abs_8bit": 32.73
+  },
+  {
+   "level": 7,
+   "texel_footprint": 128,
+   "max_abs_linear": 0.24109,
+   "max_abs_8bit": 35.91
+  },
+  {
+   "level": 8,
+   "texel_footprint": 256,
+   "max_abs_linear": 0.25153,
+   "max_abs_8bit": 37.3
+  }
+ ],
+ "wheels": {
+  "wheelFL": {
+   "triangles_in": 480,
+   "triangles_out": 480,
+   "splits": 0,
+   "rubber_triangles": 360
+  },
+  "wheelFR": {
+   "triangles_in": 480,
+   "triangles_out": 480,
+   "splits": 0,
+   "rubber_triangles": 360
+  },
+  "wheelRL": {
+   "triangles_in": 480,
+   "triangles_out": 480,
+   "splits": 0,
+   "rubber_triangles": 360
+  },
+  "wheelRR": {
+   "triangles_in": 480,
+   "triangles_out": 480,
+   "splits": 0,
+   "rubber_triangles": 360
+  }
+ },
+ "wheels_same_for_both_paints": true,
+ "paint_batches_untouched": true,
+ "cost": {
+  "cabin_triangles": [
+   5430,
+   6006
+  ],
+  "cabin_vertices": [
+   4525,
+   16080
+  ],
+  "cabin_pack_gzip_bytes": [
+   41190,
+   97570
+  ],
+  "cabin_pack_raw_bytes": [
+   193758,
+   647950
+  ],
+  "cabin_batches": [
+   11,
+   12
+  ],
+  "wheel_vertices": [
+   1400,
+   3218
+  ],
+  "texture": {
+   "size": [
+    1024,
+    512
+   ],
+   "texels_with_mips": 699051,
+   "rgba32_bytes": 2796204,
+   "rgb24_bytes": 2097153,
+   "bc1_bytes": 349544
+  },
+  "extra_texture_fetches_per_pixel": 0,
+  "note": "PragueSurface samples _BaseMap for every batch (white when no texture), so the fetch count is unchanged; the cost is one more draw call (TrimMetal), one more material (texture key), the atlas memory and the unshared vertices."
+ },
+ "tile_means_linear": {
+  "neutral": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "weave": [
+   0.7199,
+   0.7036,
+   0.672
+  ],
+  "vinyl": [
+   0.7149,
+   0.6989,
+   0.6674
+  ],
+  "dash": [
+   0.6747,
+   0.6596,
+   0.63
+  ],
+  "rubber": [
+   0.6148,
+   0.6011,
+   0.5743
+  ],
+  "metal": [
+   0.7605,
+   0.7431,
+   0.7095
+  ],
+  "carpet": [
+   0.5806,
+   0.5675,
+   0.5422
+  ],
+  "headliner": [
+   0.7558,
+   0.739,
+   0.7055
+  ]
+ }
+}
