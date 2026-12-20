@@ -1,0 +1,48 @@
+{
+ "bounds_m": {
+  "west": -432.0,
+  "east": 336.0,
+  "north": 192.0,
+  "south": -2160.0,
+  "width": 768.0,
+  "height": 2352.0
+ },
+ "atlas_px": [
+  1152,
+  3528
+ ],
+ "atlas_px_at_408": [
+  1260,
+  3528
+ ],
+ "street_mask": {
+  "px": [
+   1536,
+   4096
+  ],
+  "metres_per_px": [
+   0.5,
+   0.57421875
+  ],
+  "shader_span_m": [
+   768.0,
+   2352.0
+  ],
+  "shader_matches_bounds": true
+ },
+ "district_route": {
+  "coarse_spacing_m": 3.6,
+  "max_cells": 145200,
+  "tier0_cells": 140825,
+  "tier2_cells": 139956,
+  "tier0_fits": true,
+  "tier2_fits": true
+ },
+ "driving_recovery_x": 326.0,
+ "mask_shift_if_shader_unchanged_m": {
+  "-432": 0.0,
+  "0": 40.5,
+  "145": 54.09,
+  "336": 72.0
+ }
+}

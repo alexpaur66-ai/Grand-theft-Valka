@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- dotnet run -c Release -p:Repo=<checkout>  (defaults to this checkout) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <DefineConstants>TRAM_CHECK</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Repo Condition="'$(Repo)' == ''">$(MSBuildThisFileDirectory)../../../../..</Repo>
+    <Source>$(Repo)/unity/Assets/PragueDrive</Source>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Source)/Simulation/*.cs;$(Source)/Walking/*.cs;$(Source)/FootRoute/*.cs;$(Source)/Geography/*.cs;$(Source)/Flats/FlatPlan.cs;$(Source)/Crowd/StreetLife.cs;$(Source)/InputProfile/WalkPad.cs;$(Source)/DistrictMap/HillGarage.cs;$(Source)/Transit/StreetTram.cs;$(Source)/Transit/TramVisit.cs;$(Source)/Traffic/StreetTraffic.cs;$(Source)/Traffic/StreetVehicles.cs;$(Source)/Traffic/JunctionDrive.cs;$(Source)/Signals/SignalCycle.cs;$(Source)/Signals/SignalDispatch.cs;$(Source)/Signals/AndelJunction.cs;$(Source)/Signals/AndelPlan.cs;$(Source)/Signals/AndelHeads.cs;$(Source)/Signals/PlayerJunction.cs;$(Source)/Signals/SignalHeadModel.cs" />
+    <None Include="$(Source)/Resources/Smichov/Ground.bytes" Link="Ground.bytes" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+FreeDriveMap.East = 408, ground triangles 164119
+Vrázova x 320    (320, -82.14): drive recovers False, on foot recovers False, ground cell True, edge 88.0 m
+Vrázova x 326    (326, -81.31): drive recovers False, on foot recovers False, ground cell True, edge 82.0 m
+Vrázova x 336    (336, -79.92): drive recovers False, on foot recovers False, ground cell True, edge 72.0 m
+Vrázova end      (344.75, -78.7): drive recovers False, on foot recovers False, ground cell False, edge 63.2 m
+Svornosti mid    (350.2, -111.69): drive recovers False, on foot recovers False, ground cell False, edge 57.8 m
+Plachty corner   (355.65, -144.67): drive recovers False, on foot recovers False, ground cell False, edge 52.4 m
+x 398            (398, -111.69): drive recovers False, on foot recovers False, ground cell False, edge 10.0 m
+x 399            (399, -111.69): drive recovers True, on foot recovers False, ground cell False, edge 9.0 m
+x 408            (408, -111.69): drive recovers True, on foot recovers False, ground cell False, edge 0.0 m
+Atlas viewport 1260x3528 px, fit 1.5000 px/m
+Anděl start        (0, 0) -> camera px (648.00, 288.00) atlas px (648.00, 288.00) inside True
+Na Bělidle cut     (145.03, -38.07) -> camera px (865.54, 345.10) atlas px (865.55, 345.11) inside True
+Nádražní join      (72.68, -131.81) -> camera px (757.02, 485.71) atlas px (757.02, 485.71) inside True
+Svornosti          (350.2, -111.69) -> camera px (1173.30, 455.54) atlas px (1173.30, 455.54) inside True
+south-west corner  (-432, -2160) -> camera px (0.00, 3528.00) atlas px (0.00, 3528.00) inside True
+Worst camera vs atlas.py pixel difference 0.0001 px
+Viewport 1080x2400: fit 1.0204 px/m, Svornosti centred at (964, 607)
+Viewport 2400x1080: fit 0.4592 px/m, Svornosti centred at (1924, 540)
+Viewport 1024x768: fit 0.3265 px/m, Svornosti centred at (908, 384)
+Viewport 1920x1080: fit 0.4592 px/m, Svornosti centred at (1684, 540)
+Viewport 3440x1440: fit 0.6122 px/m, Svornosti centred at (2444, 607)
+Pin at Svornosti accepted True
+Saved record x 300: Ok; x 380: Ok
+45 passed, 0 failed
