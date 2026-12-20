@@ -9,6 +9,7 @@ This section is the single onboarding text for every agent. Codex, Claude Code a
 Who is who: the **owner** sets direction, plays the builds and approves deletions, repository and CI settings, and anything posted outside the repo. The **orchestrator** hands out tasks. **Workers**, including you, each change the project on their own branch. The **integration officer** is the only one who changes `main`.
 
 1. Read [the current plan](docs/PLAN.md) and the rest of this file. The goal is to refine the Smíchov district. No new districts.
+   Google Antigravity and other new agents: also read the [project brief](docs/ANTIGRAVITY-BRIEF.md). It covers the owner's current priorities, the bake pipeline and its locks, what runs without Unity, known gaps and parallel work packets.
 2. Work on one task at a time. It arrives as a GitHub issue or in the owner's prompt and names the goal, the files you may touch and how to check the result. If any of the three is missing, ask before editing.
 3. Use your own clone or worktree and a new branch from current `origin/main`, named like `agent/42-curb-contact`. Never commit to `main`. Never force-push. On the owner's PC, work in your own folder and leave the folder the game is built from alone: no edits and no branch switches there.
 4. Open a draft pull request straight away. List your branch, base SHA, the files you will touch and your acceptance test. That list is your lock, so stay inside it. If you need another file, ask on the pull request first and wait for an answer.
