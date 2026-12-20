@@ -1,0 +1,69 @@
+{
+ "pinned_route": "#324 agent/449-andel-return 9ee85cd unity/Tools/Smichov/AndelReturn/profile.csv",
+ "before_triangles": 164119,
+ "after_triangles": 166900,
+ "shared_vertices": 114427,
+ "max_abs_change_outside_mask_m": 0.002132,
+ "max_abs_change_shipped_paving_m": 0.0,
+ "changed_vertices": 959,
+ "max_raise_m": 0.567,
+ "max_lower_m": 2.904,
+ "centreline_stations": 328,
+ "covered_stations": 328,
+ "uncovered_station_ranges": [],
+ "double_road_stations": 1,
+ "centre_vs_target_max_m": 0.0498,
+ "centre_vs_target_rms_m": 0.0077,
+ "join_steps_m": {
+  "na_belidle": 0.0263,
+  "nadrazni": 0.0048
+ },
+ "max_grade_pct": 6.48,
+ "max_crossfall_pct": 3.63,
+ "crossfall_p95_pct": 0.98,
+ "body": {
+  "2.42": {
+   "crest_m": 0.0173,
+   "sag_m": 0.0129,
+   "crest_station": 12.0,
+   "sag_station": 2.0
+  },
+  "2.7": {
+   "crest_m": 0.0262,
+   "sag_m": 0.0194,
+   "crest_station": 12.0,
+   "sag_station": 2.0
+  }
+ },
+ "shipped_buildings_in_mask": [
+  {
+   "id": "35184402745703",
+   "max_abs_change_m": 0.3559
+  },
+  {
+   "id": "35184402745706",
+   "max_abs_change_m": 0.0095
+  },
+  {
+   "id": "35184402745707",
+   "max_abs_change_m": 0.0095
+  },
+  {
+   "id": "35184402745709",
+   "max_abs_change_m": 0.0024
+  },
+  {
+   "id": "35184402745721",
+   "max_abs_change_m": 0.0742
+  },
+  {
+   "id": "35184402745990",
+   "max_abs_change_m": 0.175
+  },
+  {
+   "id": "35184402745993",
+   "max_abs_change_m": 0.003
+  }
+ ]
+}
+
