@@ -29,6 +29,12 @@ Antigravity reads the root `AGENTS.md` by itself (verified in the [Antigravity r
 
 Hard rules from the owner: no invented facts (say what is measured, estimated or unknown), and nothing goes out of the repo (email, form, post on another site) without the owner reading the exact draft first. Never merge, delete branches or files, force-push, or change repository or CI settings yourself.
 
+### Repository access
+
+The owner decided on 20 December 2026 that Antigravity agents get direct access to this repository, not a fork. Push only your own branch (for example `agent/42-curb-contact`) and open a draft PR from it to `main`. Never push to `main`, never force-push, and never push to another agent's branch.
+
+Recommended safety net: protect `main` on GitHub so a direct push is refused. The repo already has a ready ruleset in `.github/rulesets/prague-drive-main.json` (described in `CONTRIBUTING.md`, "Main branch protection"). Only the owner changes repository settings; agents must not try to.
+
 ## Goal and the owner’s priorities
 
 The goal is an open-world, present-day Prague district in Unity, with streets and buildings as close to the real ones as the open data allows. The playable area is Smíchov: a continuous 3.2 km free drive from Anděl up about 92 m to Pod Děvínem and K Závěrce, plus side streets and walking.
@@ -267,7 +273,7 @@ Any packet that would edit `PragueGame.cs`, `DrivePanel.cs`, a scene, `Packages/
 
 - Whether new lamps, signals and lockers are solid in the current build: inferred from the bake, not seen in the game.
 - Whether the browser game is still the playability reference (`AGENTS.md` says so; the owner has not confirmed since the Unity work took over).
-- Which hosts an Antigravity cloud container can reach, and whether it has its own GitHub push access or must use a fork.
+- Which hosts an Antigravity cloud container can reach.
 - Whether Antigravity agents will post on issue #7 directly. Posting inside the repo is allowed; anything outside it needs the owner’s read of the exact draft.
 - When the next PC round runs. It depends on the owner’s PC being available.
 - The current lock list. This brief lists PRs as of 20 December 07:00 UTC; always re-run `scripts/lock-board.py`.
