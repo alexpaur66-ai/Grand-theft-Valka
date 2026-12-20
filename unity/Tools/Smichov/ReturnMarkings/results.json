@@ -1,0 +1,963 @@
+{
+ "route_pin": "9ee85cdb84f1da1e83e0dce709e3aa67d7d9913d",
+ "items": {
+  "street_plate Staropramenná 89.17": {
+   "kind": "street_plate",
+   "label": "Staropramenná",
+   "s_m": 89.17,
+   "regulatory": false,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.754,
+   "in_building": false,
+   "nearest_post_m": 1.999,
+   "nearest_zebra_landing_m": 0.208,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 59.2,
+     "eye_xz": [
+      203.45,
+      -28.69
+     ],
+     "distance_m": 17.63,
+     "incidence_deg": 59.1,
+     "readable": true,
+     "building_blocks": true
+    },
+    {
+     "eye_s_m": 69.2,
+     "eye_xz": [
+      213.34,
+      -27.16
+     ],
+     "distance_m": 10.44,
+     "incidence_deg": 29.4,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 79.2,
+     "eye_xz": [
+      223.29,
+      -25.16
+     ],
+     "distance_m": 10.82,
+     "incidence_deg": 27.6,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  },
+  "street_plate Vrázova 156.32": {
+   "kind": "street_plate",
+   "label": "Vrázova",
+   "s_m": 156.32,
+   "regulatory": false,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.746,
+   "in_building": false,
+   "nearest_post_m": 4.492,
+   "nearest_zebra_landing_m": 0.726,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 126.3,
+     "eye_xz": [
+      229.27,
+      -71.53
+     ],
+     "distance_m": 27.47,
+     "incidence_deg": 75.9,
+     "readable": false,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 136.3,
+     "eye_xz": [
+      230.76,
+      -81.42
+     ],
+     "distance_m": 17.9,
+     "incidence_deg": 68.4,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 146.3,
+     "eye_xz": [
+      232.15,
+      -91.33
+     ],
+     "distance_m": 9.36,
+     "incidence_deg": 45.2,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  },
+  "street_plate Svornosti 269.99": {
+   "kind": "street_plate",
+   "label": "Svornosti",
+   "s_m": 269.99,
+   "regulatory": false,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.75,
+   "in_building": false,
+   "nearest_post_m": 4.0,
+   "nearest_zebra_landing_m": 3.101,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 240.0,
+     "eye_xz": [
+      321.91,
+      -81.49
+     ],
+     "distance_m": 20.35,
+     "incidence_deg": 66.9,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 250.0,
+     "eye_xz": [
+      331.82,
+      -80.11
+     ],
+     "distance_m": 11.64,
+     "incidence_deg": 48.5,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 260.0,
+     "eye_xz": [
+      341.73,
+      -78.75
+     ],
+     "distance_m": 7.55,
+     "incidence_deg": 9.7,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "street_plate Jindřicha Plachty 338.85": {
+   "kind": "street_plate",
+   "label": "Jindřicha Plachty",
+   "s_m": 338.85,
+   "regulatory": false,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.751,
+   "in_building": false,
+   "nearest_post_m": 2.499,
+   "nearest_zebra_landing_m": 0.309,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 308.9,
+     "eye_xz": [
+      352.58,
+      -123.88
+     ],
+     "distance_m": 18.63,
+     "incidence_deg": 64.1,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 318.9,
+     "eye_xz": [
+      354.21,
+      -133.75
+     ],
+     "distance_m": 11.03,
+     "incidence_deg": 37.9,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 328.9,
+     "eye_xz": [
+      355.85,
+      -143.7
+     ],
+     "distance_m": 9.83,
+     "incidence_deg": 19.5,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "street_plate Nádražní 607.38": {
+   "kind": "street_plate",
+   "label": "Nádražní",
+   "s_m": 607.38,
+   "regulatory": false,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.746,
+   "in_building": false,
+   "nearest_post_m": 3.864,
+   "nearest_zebra_landing_m": 6.364,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 577.4,
+     "eye_xz": [
+      110.79,
+      -179.09
+     ],
+     "distance_m": 20.55,
+     "incidence_deg": 67.8,
+     "readable": true,
+     "building_blocks": true
+    },
+    {
+     "eye_s_m": 587.4,
+     "eye_xz": [
+      101.13,
+      -181.66
+     ],
+     "distance_m": 12.91,
+     "incidence_deg": 44.9,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 597.4,
+     "eye_xz": [
+      91.12,
+      -182.36
+     ],
+     "distance_m": 8.66,
+     "incidence_deg": 6.0,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  },
+  "no_entry B 2 75.67": {
+   "kind": "no_entry",
+   "label": "B 2",
+   "s_m": 75.67,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.752,
+   "in_building": false,
+   "nearest_post_m": 12.679,
+   "nearest_zebra_landing_m": 1.21,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 75.7,
+     "eye_xz": [
+      229.59,
+      -24.38
+     ],
+     "distance_m": 10.78,
+     "incidence_deg": 21.9,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 75.7,
+     "eye_xz": [
+      226.35,
+      -25.14
+     ],
+     "distance_m": 7.78,
+     "incidence_deg": 31.0,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 75.7,
+     "eye_xz": [
+      223.1,
+      -25.89
+     ],
+     "distance_m": 5.22,
+     "incidence_deg": 50.3,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "one_way_entry IP 4b 91.17": {
+   "kind": "one_way_entry",
+   "label": "IP 4b",
+   "s_m": 91.17,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.754,
+   "in_building": false,
+   "nearest_post_m": 1.999,
+   "nearest_zebra_landing_m": 2.196,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 61.2,
+     "eye_xz": [
+      205.43,
+      -28.38
+     ],
+     "distance_m": 17.17,
+     "incidence_deg": 49.8,
+     "readable": true,
+     "building_blocks": true
+    },
+    {
+     "eye_s_m": 71.2,
+     "eye_xz": [
+      215.31,
+      -26.86
+     ],
+     "distance_m": 11.53,
+     "incidence_deg": 15.7,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 81.2,
+     "eye_xz": [
+      223.93,
+      -26.9
+     ],
+     "distance_m": 11.17,
+     "incidence_deg": 28.9,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  },
+  "no_entry B 2 139.82": {
+   "kind": "no_entry",
+   "label": "B 2",
+   "s_m": 139.82,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.755,
+   "in_building": false,
+   "nearest_post_m": 13.577,
+   "nearest_zebra_landing_m": 0.486,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 139.8,
+     "eye_xz": [
+      232.06,
+      -94.87
+     ],
+     "distance_m": 10.77,
+     "incidence_deg": 21.8,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 139.8,
+     "eye_xz": [
+      231.56,
+      -91.58
+     ],
+     "distance_m": 7.78,
+     "incidence_deg": 31.0,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 139.8,
+     "eye_xz": [
+      231.07,
+      -88.28
+     ],
+     "distance_m": 5.21,
+     "incidence_deg": 50.3,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "one_way_entry IP 4b 160.82": {
+   "kind": "one_way_entry",
+   "label": "IP 4b",
+   "s_m": 160.82,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.747,
+   "in_building": false,
+   "nearest_post_m": 4.492,
+   "nearest_zebra_landing_m": 0.166,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 130.8,
+     "eye_xz": [
+      229.94,
+      -75.98
+     ],
+     "distance_m": 24.79,
+     "incidence_deg": 63.2,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 140.8,
+     "eye_xz": [
+      231.43,
+      -85.87
+     ],
+     "distance_m": 16.41,
+     "incidence_deg": 47.7,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 150.8,
+     "eye_xz": [
+      233.61,
+      -93.78
+     ],
+     "distance_m": 10.76,
+     "incidence_deg": 21.8,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "no_entry B 2 258.99": {
+   "kind": "no_entry",
+   "label": "B 2",
+   "s_m": 258.99,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.751,
+   "in_building": false,
+   "nearest_post_m": 10.774,
+   "nearest_zebra_landing_m": 1.555,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 259.0,
+     "eye_xz": [
+      350.74,
+      -78.25
+     ],
+     "distance_m": 10.78,
+     "incidence_deg": 21.9,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 259.0,
+     "eye_xz": [
+      347.44,
+      -78.7
+     ],
+     "distance_m": 7.78,
+     "incidence_deg": 31.1,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 259.0,
+     "eye_xz": [
+      344.13,
+      -79.15
+     ],
+     "distance_m": 5.22,
+     "incidence_deg": 50.3,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "one_way_entry IP 4b 273.99": {
+   "kind": "one_way_entry",
+   "label": "IP 4b",
+   "s_m": 273.99,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.75,
+   "in_building": false,
+   "nearest_post_m": 4.0,
+   "nearest_zebra_landing_m": 6.909,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 244.0,
+     "eye_xz": [
+      325.88,
+      -80.94
+     ],
+     "distance_m": 18.91,
+     "incidence_deg": 51.1,
+     "readable": true,
+     "building_blocks": true
+    },
+    {
+     "eye_s_m": 254.0,
+     "eye_xz": [
+      335.78,
+      -79.56
+     ],
+     "distance_m": 12.54,
+     "incidence_deg": 22.1,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 264.0,
+     "eye_xz": [
+      345.25,
+      -79.55
+     ],
+     "distance_m": 11.09,
+     "incidence_deg": 24.6,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  },
+  "no_entry B 2 325.85": {
+   "kind": "no_entry",
+   "label": "B 2",
+   "s_m": 325.85,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.749,
+   "in_building": false,
+   "nearest_post_m": 13.008,
+   "nearest_zebra_landing_m": 9.087,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 325.9,
+     "eye_xz": [
+      356.27,
+      -150.64
+     ],
+     "distance_m": 11.02,
+     "incidence_deg": 24.9,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 325.9,
+     "eye_xz": [
+      355.73,
+      -147.35
+     ],
+     "distance_m": 8.12,
+     "incidence_deg": 34.8,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 325.9,
+     "eye_xz": [
+      355.18,
+      -144.06
+     ],
+     "distance_m": 5.71,
+     "incidence_deg": 54.3,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "one_way_entry IP 4b 341.35": {
+   "kind": "one_way_entry",
+   "label": "IP 4b",
+   "s_m": 341.35,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.751,
+   "in_building": false,
+   "nearest_post_m": 2.499,
+   "nearest_zebra_landing_m": 2.806,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 311.4,
+     "eye_xz": [
+      352.99,
+      -126.35
+     ],
+     "distance_m": 17.88,
+     "incidence_deg": 52.9,
+     "readable": true,
+     "building_blocks": true
+    },
+    {
+     "eye_s_m": 321.4,
+     "eye_xz": [
+      354.62,
+      -136.22
+     ],
+     "distance_m": 12.13,
+     "incidence_deg": 20.7,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 331.4,
+     "eye_xz": [
+      354.18,
+      -145.07
+     ],
+     "distance_m": 10.92,
+     "incidence_deg": 24.2,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  },
+  "no_entry B 2 596.11": {
+   "kind": "no_entry",
+   "label": "B 2",
+   "s_m": 596.11,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.747,
+   "in_building": false,
+   "nearest_post_m": 12.156,
+   "nearest_zebra_landing_m": 5.36,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 596.1,
+     "eye_xz": [
+      82.66,
+      -180.26
+     ],
+     "distance_m": 10.65,
+     "incidence_deg": 22.1,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 596.1,
+     "eye_xz": [
+      85.94,
+      -180.81
+     ],
+     "distance_m": 7.67,
+     "incidence_deg": 31.5,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 596.1,
+     "eye_xz": [
+      89.23,
+      -181.36
+     ],
+     "distance_m": 5.13,
+     "incidence_deg": 51.3,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 3
+  },
+  "one_way_entry IP 4b 611.24": {
+   "kind": "one_way_entry",
+   "label": "IP 4b",
+   "s_m": 611.24,
+   "regulatory": true,
+   "on_footway": true,
+   "in_carriageway": false,
+   "to_carriageway_m": 0.753,
+   "in_building": false,
+   "nearest_post_m": 3.864,
+   "nearest_zebra_landing_m": 9.613,
+   "placement_ok": true,
+   "views": [
+    {
+     "eye_s_m": 581.2,
+     "eye_xz": [
+      107.06,
+      -180.08
+     ],
+     "distance_m": 19.35,
+     "incidence_deg": 53.2,
+     "readable": true,
+     "building_blocks": true
+    },
+    {
+     "eye_s_m": 591.2,
+     "eye_xz": [
+      97.35,
+      -182.56
+     ],
+     "distance_m": 14.38,
+     "incidence_deg": 23.0,
+     "readable": true,
+     "building_blocks": false
+    },
+    {
+     "eye_s_m": 601.2,
+     "eye_xz": [
+      88.01,
+      -180.18
+     ],
+     "distance_m": 10.66,
+     "incidence_deg": 19.1,
+     "readable": true,
+     "building_blocks": false
+    }
+   ],
+   "readable_unblocked_views": 2
+  }
+ },
+ "zebras": {
+  "339038077": {
+   "osm_node": 339038077,
+   "s_m": 87.55,
+   "width_m": 5.852,
+   "inside_carriageway": 0.9914,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 192.49,
+   "on_sett_share": 0.0,
+   "grade_pct": -1.46,
+   "bar_chord_sag_mm": 30.96,
+   "ok": true
+  },
+  "1511563738": {
+   "osm_node": 1511563738,
+   "s_m": 452.4,
+   "width_m": 5.794,
+   "inside_carriageway": 0.9997,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 143.28,
+   "on_sett_share": 0.0,
+   "grade_pct": 6.71,
+   "bar_chord_sag_mm": 8.07,
+   "ok": true
+  },
+  "1511563744": {
+   "osm_node": 1511563744,
+   "s_m": 440.24,
+   "width_m": 5.807,
+   "inside_carriageway": 0.9949,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 155.37,
+   "on_sett_share": 0.0,
+   "grade_pct": 1.13,
+   "bar_chord_sag_mm": 3.87,
+   "ok": true
+  },
+  "1511563746": {
+   "osm_node": 1511563746,
+   "s_m": 158.85,
+   "width_m": 5.806,
+   "inside_carriageway": 0.9995,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 171.72,
+   "on_sett_share": 0.0,
+   "grade_pct": -0.19,
+   "bar_chord_sag_mm": 5.82,
+   "ok": true
+  },
+  "1511563747": {
+   "osm_node": 1511563747,
+   "s_m": 142.06,
+   "width_m": 5.799,
+   "inside_carriageway": 0.9988,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 164.9,
+   "on_sett_share": 0.0,
+   "grade_pct": 0.95,
+   "bar_chord_sag_mm": 4.53,
+   "ok": true
+  },
+  "1511563754": {
+   "osm_node": 1511563754,
+   "s_m": 255.64,
+   "width_m": 5.804,
+   "inside_carriageway": 0.9997,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 264.55,
+   "on_sett_share": 0.0,
+   "grade_pct": -0.36,
+   "bar_chord_sag_mm": 0.56,
+   "ok": true
+  },
+  "5216366052": {
+   "osm_node": 5216366052,
+   "s_m": 590.27,
+   "width_m": 5.811,
+   "inside_carriageway": 0.9941,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 5.46,
+   "on_sett_share": 0.0,
+   "grade_pct": -2.46,
+   "bar_chord_sag_mm": 15.64,
+   "ok": true
+  },
+  "7806104742": {
+   "osm_node": 7806104742,
+   "s_m": 336.89,
+   "width_m": 5.956,
+   "inside_carriageway": 0.9872,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 258.48,
+   "on_sett_share": 0.0,
+   "grade_pct": -1.18,
+   "bar_chord_sag_mm": 6.29,
+   "ok": true
+  },
+  "7806104772": {
+   "osm_node": 7806104772,
+   "s_m": 72.52,
+   "width_m": 6.157,
+   "inside_carriageway": 0.9772,
+   "max_overlap_m2": 0.0,
+   "nearest_tram_crossing_m": 192.68,
+   "on_sett_share": 0.938,
+   "grade_pct": 0.14,
+   "bar_chord_sag_mm": 15.01,
+   "ok": true
+  }
+ },
+ "summary": {
+  "items": {
+   "no_entry": 5,
+   "one_way_entry": 5,
+   "street_plate": 5,
+   "zebra": 9
+  },
+  "stop_lines": 0,
+  "failures_default_layer": [],
+  "min_plate_post_clearance_m": 0.926,
+  "min_regulatory_post_clearance_m": 1.776,
+  "zebras_ok": 9,
+  "max_bar_chord_sag_mm": 30.96,
+  "max_zebra_grade_pct": 6.71
+ },
+ "contrast": {
+  "street_plate white on red b52d29": 6.23,
+  "IP 4b white on blue 1f4fa0": 7.82,
+  "B 2 white bar on red c1272d": 5.84,
+  "note": "Ratio of linear luminances; headlight or lamp light scales both colours equally, so the ratio holds at night. Retroreflection is not modelled."
+ },
+ "leg_lit_tags": {
+  "Na Bělidle": [
+   "yes"
+  ],
+  "Staropramenná": [
+   "not mapped"
+  ],
+  "Vrázova": [
+   "not mapped"
+  ],
+  "Svornosti": [
+   "yes"
+  ],
+  "Jindřicha Plachty": [
+   "yes"
+  ],
+  "Nádražní": [
+   "yes"
+  ]
+ },
+ "saloon_sweep": {
+  "model": "kinematic bicycle, pure pursuit on the pinned centreline; not DriveModel",
+  "speed_mps": 4.0,
+  "lookahead_m": 4.5,
+  "max_steer_deg_used": 24.0,
+  "steer_limit_deg": 24.0,
+  "poses": 16032,
+  "box_beyond_carriageway_max_m": 1.402,
+  "box_beyond_carriageway_at_s_m": 84.8,
+  "post_clearance_m": {
+   "street_plate Staropramenná 89.17": {
+    "min_m": 4.649,
+    "at_s_m": 93.0
+   },
+   "street_plate Vrázova 156.32": {
+    "min_m": 0.926,
+    "at_s_m": 154.5
+   },
+   "street_plate Svornosti 269.99": {
+    "min_m": 4.374,
+    "at_s_m": 271.2
+   },
+   "street_plate Jindřicha Plachty 338.85": {
+    "min_m": 4.139,
+    "at_s_m": 341.1
+   },
+   "street_plate Nádražní 607.38": {
+    "min_m": 3.224,
+    "at_s_m": 608.4
+   },
+   "no_entry B 2 75.67": {
+    "min_m": 2.656,
+    "at_s_m": 77.4
+   },
+   "one_way_entry IP 4b 91.17": {
+    "min_m": 4.032,
+    "at_s_m": 91.5
+   },
+   "no_entry B 2 139.82": {
+    "min_m": 2.7,
+    "at_s_m": 137.7
+   },
+   "one_way_entry IP 4b 160.82": {
+    "min_m": 1.776,
+    "at_s_m": 158.3
+   },
+   "no_entry B 2 258.99": {
+    "min_m": 2.674,
+    "at_s_m": 260.8
+   },
+   "one_way_entry IP 4b 273.99": {
+    "min_m": 4.0,
+    "at_s_m": 276.8
+   },
+   "no_entry B 2 325.85": {
+    "min_m": 3.286,
+    "at_s_m": 327.5
+   },
+   "one_way_entry IP 4b 341.35": {
+    "min_m": 3.632,
+    "at_s_m": 344.2
+   },
+   "no_entry B 2 596.11": {
+    "min_m": 2.555,
+    "at_s_m": 594.3
+   },
+   "one_way_entry IP 4b 611.24": {
+    "min_m": 3.152,
+    "at_s_m": 613.4
+   }
+  }
+ }
+}
