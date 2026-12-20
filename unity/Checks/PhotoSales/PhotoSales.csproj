@@ -7,6 +7,6 @@
     <PD>../../Assets/PragueDrive</PD>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="$(PD)/Flats/PhotoSales.cs;$(PD)/Flats/CafeCounter.cs;$(PD)/Flats/PrintShopDesk.cs" />
+    <Compile Include="$(PD)/Economy/Wallet.cs;$(PD)/Flats/PhotoSales.cs;$(PD)/Flats/CafeCounter.cs;$(PD)/Flats/PrintShopDesk.cs" />
   </ItemGroup>
 </Project>
