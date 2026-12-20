@@ -1,0 +1,620 @@
+{
+ "name": "ReturnParking layout v1",
+ "frame": "game metres from Anděl: +X east, +Z north; yaw degrees clockwise from +Z",
+ "route_pin": {
+  "pr": 324,
+  "sha": "9d8869cf7558a31d6b1a91f5b93f890b7fb83f3c"
+ },
+ "markings_pin": {
+  "pr": 334,
+  "sha": "f3c67f2ea44784c10e17d8f91984ce1664ec8988"
+ },
+ "osm": {
+  "licence": "Map data (c) OpenStreetMap contributors, ODbL 1.0",
+  "retrieved": "2026-12-17T08:32Z"
+ },
+ "design_values": {
+  "pitch_m": 6.15,
+  "kerb_inset_m": 0.115,
+  "junction_setback_m": 5.0,
+  "zebra_setback_m": 5.0,
+  "join_setback_m": 12.0,
+  "min_free_lane_m": 3.0,
+  "pattern": "x.x"
+ },
+ "evidence": [
+  {
+   "osm_way": 1424541963,
+   "version": 1,
+   "street": "Svornosti",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    262.98,
+    319.41
+   ],
+   "area_m2": 471.0,
+   "on_route_road_m2": 59.0,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1425264132,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    454.43,
+    560.92
+   ],
+   "area_m2": 472.8,
+   "on_route_road_m2": 115.2,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1425264133,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    455.18,
+    517.96
+   ],
+   "area_m2": 133.9,
+   "on_route_road_m2": 54.2,
+   "decision": "used"
+  },
+  {
+   "osm_way": 1425264134,
+   "version": 1,
+   "street": "Jindřicha Plachty",
+   "side": "left",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    560.91,
+    582.46
+   ],
+   "area_m2": 37.6,
+   "on_route_road_m2": 5.0,
+   "decision": "supported, left empty: the row uses only the zone-tagged Jindřicha Plachty kerb"
+  },
+  {
+   "osm_way": 1425264139,
+   "version": 1,
+   "street": "Vrázova",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    161.94,
+    247.91
+   ],
+   "area_m2": 166.5,
+   "on_route_road_m2": 0.7,
+   "decision": "refused: under 5 m2 on the route road"
+  },
+  {
+   "osm_way": 1425264144,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    416.1,
+    434.07
+   ],
+   "area_m2": 82.3,
+   "on_route_road_m2": 20.0,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1425264145,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "left",
+   "orientation": "perpendicular",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    339.99,
+    398.89
+   ],
+   "area_m2": 224.9,
+   "on_route_road_m2": 57.2,
+   "decision": "refused: perpendicular bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1425264146,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    404.23,
+    412.28
+   ],
+   "area_m2": 34.9,
+   "on_route_road_m2": 7.3,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1425264147,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    341.09,
+    375.62
+   ],
+   "area_m2": 60.4,
+   "on_route_road_m2": 48.8,
+   "decision": "used"
+  },
+  {
+   "osm_way": 1425264148,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    380.71,
+    390.84
+   ],
+   "area_m2": 18.2,
+   "on_route_road_m2": 11.8,
+   "decision": "used"
+  },
+  {
+   "osm_way": 1425264149,
+   "version": 2,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "purple",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    401.99,
+    432.88
+   ],
+   "area_m2": 56.5,
+   "on_route_road_m2": 38.9,
+   "decision": "used"
+  },
+  {
+   "osm_way": 1425264150,
+   "version": 1,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    531.57,
+    563.57
+   ],
+   "area_m2": 69.5,
+   "on_route_road_m2": 19.6,
+   "decision": "supported, left empty: the row uses only the zone-tagged Jindřicha Plachty kerb"
+  },
+  {
+   "osm_way": 1425264151,
+   "version": 1,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    567.55,
+    582.35
+   ],
+   "area_m2": 24.1,
+   "on_route_road_m2": 13.1,
+   "decision": "supported, left empty: the row uses only the zone-tagged Jindřicha Plachty kerb"
+  },
+  {
+   "osm_way": 1434488079,
+   "version": 1,
+   "street": "Vrázova",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    181.45,
+    247.97
+   ],
+   "area_m2": 250.0,
+   "on_route_road_m2": 121.9,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1434488080,
+   "version": 1,
+   "street": "Vrázova",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    162.52,
+    179.34
+   ],
+   "area_m2": 52.8,
+   "on_route_road_m2": 22.9,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1434488082,
+   "version": 1,
+   "street": "Na Bělidle",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    0.0,
+    42.88
+   ],
+   "area_m2": 294.9,
+   "on_route_road_m2": 37.2,
+   "decision": "supported, left empty: the row uses only the zone-tagged Jindřicha Plachty kerb"
+  },
+  {
+   "osm_way": 1434488083,
+   "version": 1,
+   "street": "Na Bělidle",
+   "side": "left",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    0.0,
+    65.9
+   ],
+   "area_m2": 347.5,
+   "on_route_road_m2": 53.8,
+   "decision": "supported, left empty: the row uses only the zone-tagged Jindřicha Plachty kerb"
+  },
+  {
+   "osm_way": 1448505495,
+   "version": 1,
+   "street": "Staropramenná",
+   "side": "left",
+   "orientation": "diagonal",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    90.32,
+    139.3
+   ],
+   "area_m2": 216.0,
+   "on_route_road_m2": 57.7,
+   "decision": "refused: diagonal bays need footway space the route does not have"
+  },
+  {
+   "osm_way": 1448505496,
+   "version": 1,
+   "street": "Staropramenná",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    144.13,
+    149.31
+   ],
+   "area_m2": 43.9,
+   "on_route_road_m2": 3.1,
+   "decision": "refused: under 5 m2 on the route road"
+  },
+  {
+   "osm_way": 1448505497,
+   "version": 1,
+   "street": "Staropramenná",
+   "side": "right",
+   "orientation": "parallel",
+   "zone": "untagged",
+   "access": "untagged",
+   "fee": "untagged",
+   "station_m": [
+    93.14,
+    138.55
+   ],
+   "area_m2": 101.1,
+   "on_route_road_m2": 37.2,
+   "decision": "supported, left empty: the row uses only the zone-tagged Jindřicha Plachty kerb"
+  }
+ ],
+ "cars": [
+  {
+   "osm_way": 1425264147,
+   "street": "Jindřicha Plachty",
+   "station_m": 352.21,
+   "side": "right",
+   "zone": "purple",
+   "model": "hatch",
+   "row": [
+    333.172,
+    -144.57,
+    0.865,
+    1.912,
+    -96.127
+   ],
+   "free_lane_m": 3.951,
+   "lane_centre_offset_m": -0.923
+  },
+  {
+   "osm_way": 1425264147,
+   "street": "Jindřicha Plachty",
+   "station_m": 358.36,
+   "side": "right",
+   "zone": "purple",
+   "model": "saloon",
+   "row": [
+    327.066,
+    -145.307,
+    0.946,
+    2.252,
+    -96.127
+   ],
+   "free_lane_m": 3.789,
+   "lane_centre_offset_m": -1.005
+  },
+  {
+   "osm_way": 1425264147,
+   "street": "Jindřicha Plachty",
+   "station_m": 370.66,
+   "side": "right",
+   "zone": "purple",
+   "model": "estate",
+   "row": [
+    314.838,
+    -146.639,
+    0.964,
+    2.345,
+    -96.127
+   ],
+   "free_lane_m": 3.753,
+   "lane_centre_offset_m": -1.024
+  },
+  {
+   "osm_way": 1425264148,
+   "street": "Jindřicha Plachty",
+   "station_m": 385.77,
+   "side": "right",
+   "zone": "purple",
+   "model": "crossover",
+   "row": [
+    299.815,
+    -148.252,
+    0.965,
+    2.172,
+    -96.127
+   ],
+   "free_lane_m": 3.753,
+   "lane_centre_offset_m": -1.025
+  },
+  {
+   "osm_way": 1425264149,
+   "street": "Jindřicha Plachty",
+   "station_m": 405.14,
+   "side": "right",
+   "zone": "purple",
+   "model": "hatch",
+   "row": [
+    280.545,
+    -150.221,
+    0.865,
+    1.912,
+    -96.127
+   ],
+   "free_lane_m": 3.953,
+   "lane_centre_offset_m": -0.927
+  },
+  {
+   "osm_way": 1425264149,
+   "street": "Jindřicha Plachty",
+   "station_m": 417.44,
+   "side": "right",
+   "zone": "purple",
+   "model": "saloon",
+   "row": [
+    268.324,
+    -151.615,
+    0.946,
+    2.252,
+    -96.127
+   ],
+   "free_lane_m": 3.791,
+   "lane_centre_offset_m": -1.008
+  },
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 471.19,
+   "side": "right",
+   "zone": "purple",
+   "model": "estate",
+   "row": [
+    215.004,
+    -158.98,
+    0.964,
+    2.345,
+    -99.051
+   ],
+   "free_lane_m": 3.753,
+   "lane_centre_offset_m": -1.02
+  },
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 483.49,
+   "side": "right",
+   "zone": "purple",
+   "model": "crossover",
+   "row": [
+    202.858,
+    -160.915,
+    0.965,
+    2.172,
+    -99.051
+   ],
+   "free_lane_m": 3.751,
+   "lane_centre_offset_m": -1.02
+  },
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 489.64,
+   "side": "right",
+   "zone": "purple",
+   "model": "hatch",
+   "row": [
+    196.768,
+    -161.784,
+    0.865,
+    1.912,
+    -99.051
+   ],
+   "free_lane_m": 3.951,
+   "lane_centre_offset_m": -0.92
+  },
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 501.94,
+   "side": "right",
+   "zone": "purple",
+   "model": "saloon",
+   "row": [
+    184.634,
+    -163.798,
+    0.946,
+    2.252,
+    -99.051
+   ],
+   "free_lane_m": 3.79,
+   "lane_centre_offset_m": -1.0
+  },
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 508.09,
+   "side": "right",
+   "zone": "purple",
+   "model": "estate",
+   "row": [
+    178.563,
+    -164.782,
+    0.964,
+    2.345,
+    -99.051
+   ],
+   "free_lane_m": 3.755,
+   "lane_centre_offset_m": -1.017
+  }
+ ],
+ "laybys": [
+  {
+   "osm_way": 1425264147,
+   "street": "Jindřicha Plachty",
+   "side": "right",
+   "zone": "purple",
+   "station_m": [
+    361.44,
+    367.58
+   ],
+   "centre_station_m": 364.51,
+   "neighbour_stations_m": [
+    358.36,
+    370.66
+   ]
+  }
+ ],
+ "refused_slots": [
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 458.89,
+   "side": "right",
+   "zone": "purple",
+   "edge_m": 2.899,
+   "refused": "setback: junction Jindřicha Plachty/Staropramenná"
+  },
+  {
+   "osm_way": 1425264133,
+   "street": "Jindřicha Plachty",
+   "station_m": 465.04,
+   "side": "right",
+   "zone": "purple",
+   "edge_m": 2.899,
+   "refused": "setback: junction Jindřicha Plachty/Staropramenná"
+  },
+  {
+   "osm_way": 1425264147,
+   "street": "Jindřicha Plachty",
+   "station_m": 346.06,
+   "side": "right",
+   "zone": "purple",
+   "edge_m": 2.897,
+   "refused": "setback: junction Jindřicha Plachty/Svornosti"
+  },
+  {
+   "osm_way": 1425264149,
+   "street": "Jindřicha Plachty",
+   "station_m": 423.59,
+   "side": "right",
+   "zone": "purple",
+   "edge_m": 2.894,
+   "refused": "setback: junction Jindřicha Plachty/Staropramenná"
+  },
+  {
+   "osm_way": 1425264149,
+   "street": "Jindřicha Plachty",
+   "station_m": 429.74,
+   "side": "right",
+   "zone": "purple",
+   "edge_m": 2.894,
+   "refused": "setback: junction Jindřicha Plachty/Staropramenná"
+  }
+ ]
+}
