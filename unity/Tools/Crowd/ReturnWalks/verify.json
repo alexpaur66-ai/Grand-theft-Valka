@@ -1,0 +1,34 @@
+{
+ "andel-parked": {
+  "samples": 6240,
+  "outside_footway": 0,
+  "kerb_min_m": 0.85,
+  "wall_min_m": 1.666,
+  "gap_min_m": 7.864,
+  "yielding": 0
+ },
+ "parked": {
+  "samples": 6240,
+  "outside_footway": 0,
+  "kerb_min_m": 0.849,
+  "wall_min_m": 1.666,
+  "gap_min_m": 7.804,
+  "yielding": 0
+ },
+ "drive": {
+  "samples": 6240,
+  "outside_footway": 0,
+  "kerb_min_m": 0.849,
+  "wall_min_m": 1.666,
+  "gap_min_m": 7.801,
+  "yielding": 0
+ },
+ "foot": {
+  "samples": 3120,
+  "outside_footway": 7,
+  "kerb_min_m": 0.0,
+  "wall_min_m": 1.666,
+  "gap_min_m": 7.864,
+  "yielding": 49
+ }
+}
